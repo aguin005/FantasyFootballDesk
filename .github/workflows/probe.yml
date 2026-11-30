@@ -1,0 +1,18 @@
+name: Probe
+# Temporary: checks game weather against live services. Removed before merging.
+on:
+  push:
+    branches: [claude/stoic-hypatia-3gr4gb]
+    paths: [probe.mjs, .github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node probe.mjs

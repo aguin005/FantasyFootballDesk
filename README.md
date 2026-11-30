@@ -154,6 +154,7 @@ scripts/
   lib/picks.mjs          locks the top waiver picks each week and grades them against your starters
   lib/byes.mjs           bye weeks, next weeks' projections, and free agents for each bye week
   lib/playoffs.mjs       plays out the rest of the season for every team's playoff odds
+  lib/weather.mjs        stadiums and roofs, and the Open-Meteo forecast for each outdoor game
   lib/injury.mjs         one injury vocabulary for every source
   lib/http.mjs           fetch with retries
   check-feeds.mjs        npm run feeds, which feeds answer and which columns can be read
@@ -171,8 +172,10 @@ web/src/
   lib/live.js            live scores and lineups for Sleeper leagues, read by the app itself
   lib/seen.js            which changes you have not seen yet, remembered on the device
   lib/playoffs.js        wording for the playoff race
+  lib/weather.js         game weather in words, and when it is strong enough to matter
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
+  components/Weather.jsx         one game's weather on one line
   styles.css             the design system, including the Liquid Glass material
 web/public/sw.js         offline support for the installed app
 test/                    npm test: unit tests, and the whole refresh against a mocked network
@@ -439,6 +442,38 @@ opponent is shown too, since the defense you claim now is often the one you star
 Lines are missing until books post them, and those games are rated on the projection alone. The
 schedule file is cached for a day, so lines update once a day.
 
+## Game day weather
+
+Every game in the next two weeks shows its weather: the NFL schedule panel has a line under each
+game, the Lineup tab's *Schedule* view has one under each player, and a player's sheet has the
+full forecast with what it means for that position. Indoor games say so, and so do retractable
+roofs, which close when the weather turns.
+
+- **The window is the game itself.** The forecast is read hour by hour from the kickoff hour
+  through the next three, about as long as a game runs. The line shows the temperature at kickoff,
+  the sky at its worst hour, the best chance of rain or snow, and the strongest sustained wind.
+- **It is tinted when it matters.** Orange when it might, red when it should change a decision.
+  Wind starts to show at 15 mph and cuts into deep passing and long field goals around 20, gusts
+  count from 30, rain from a tenth of an inch over the game and heavy from four tenths, snow from a
+  fifth of an inch and heavy from an inch, and bitter cold at 15°F or below. Rain or snow counts
+  only once it is more likely than not.
+- **Today flags the starters it hurts.** A quarterback, receiver, tight end or kicker starting in
+  red weather gets a line in the lineup check, one per game, with what to expect. Running backs
+  and defenses are not flagged, since bad weather tends to help them, and their sheets say so.
+- **Played games drop it.** A finished game's forecast is old news, so it goes once the game ends.
+
+The forecast is [Open-Meteo](https://open-meteo.com/), which is free for personal use, needs no
+key, and answers for every stadium in one request. Each refresh asks for fourteen days, since
+Open-Meteo counts a longer request as two, so games further out show only their roof until they
+come into range. A forecast more than a few days out often changes, and each refresh brings the
+newer one. If Open-Meteo is down the refresh carries on and the log says `Weather unavailable`.
+
+Stadiums live in a table in `scripts/lib/weather.mjs`, keyed by home team, with games abroad keyed
+by the stadium id nflverse gives them. The roof comes from that table, except where `games.csv`
+says a stadium is a fixed dome or open air, so a team moving into a new stadium is picked up from
+the schedule. nflverse leaves the roof blank for a retractable roof until the game is played,
+which is why the table holds those.
+
 ## Things that will eventually break
 
 - **ESPN cookies expire.** Roughly once a year, or immediately if you change your password or log
@@ -460,6 +495,10 @@ schedule file is cached for a day, so lines update once a day.
   and keeps the releases copy as a second try. If both fail it uses the last copy it saved, and the
   log says `games.csv could not be downloaded`. The addresses are in `GAMES_URLS` in
   `scripts/lib/schedule.mjs`.
+- **Teams change stadiums.** A move to a new dome or an open air stadium is read from `games.csv`,
+  but a new location or a new retractable roof needs the team's line in `HOME` in
+  `scripts/lib/weather.mjs` updated. A game abroad at a stadium missing from `NEUTRAL` there gets
+  no forecast.
 
 ## Keeping the schedule on time
 
@@ -613,7 +652,7 @@ lineups slot against slot with points and projections for every starter, with ma
 them (see "Matchup prep"). The card shows your chance to win and how many prep items are left. On
 a bye week the card falls back to a summary of your own starters. The lineup check flags starters
 who are out, doubtful, or on bye along with who to start instead, and questionable starters with
-their backup. The playoff race follows, your odds and what this week's game is worth. Next week's byes follow, with who to play for each. Below that are the last day's
+their backup, and starters who throw, catch or kick in strong wind, heavy rain or snow. The playoff race follows, your odds and what this week's game is worth. Next week's byes follow, with who to play for each. Below that are the last day's
 changes, the top three pickups, and the latest news.
 
 **Lineup** has four views.
@@ -628,8 +667,8 @@ changes, the top three pickups, and the latest news.
   doubtful, or on bye are surfaced regardless of the gap. Anyone whose game has kicked off is
   locked on both platforms, so those slots are left alone.
 - *Schedule* groups your roster by the day their NFL team kicks off, using nflverse `games.csv`,
-  with each game marked live or played once it starts. Byes get their own group, and a starter on
-  bye is flagged.
+  with each game marked live or played once it starts, and each game's weather until then. Byes
+  get their own group, and a starter on bye is flagged.
 - *Byes* plans every bye week left this season, described under Bye weeks above.
 
 **News** collects stories from several outlets and keeps only the ones that name a player on your
@@ -680,6 +719,8 @@ it toward the middle. Drag the panel back to the right, tap outside it, or press
 - **Tap a game** to open ESPN's game page, which is where live scores are. The dashboard itself has
   no live scores between refreshes.
 - **It opens at today.** Once Thursday's game is over, the panel opens at Sunday.
+- **Weather** sits under each game until it is played: the temperature, the sky, the chance of
+  rain or snow, and the wind, or that it is played indoors. See "Game day weather" above.
 - **Every week left in the regular season.** The arrows under the title step from this week to
   week 18, one week at a time, with each week's dates. Later weeks list your players the same
   way, in their games and on bye, so a bye three weeks out is easy to spot. The panel opens on

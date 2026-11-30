@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import Sheet from './Sheet.jsx'
 import Icon from './Icon.jsx'
 import TeamLogo from './TeamLogo.jsx'
+import WeatherLine from './Weather.jsx'
 import { EmptyState, Pill } from './ui.jsx'
 import { clockTime, plural } from '../lib/format.js'
+import { hasForecast } from '../lib/weather.js'
 import { teamCode, teamFullName, teamNickname } from '../lib/teams.js'
 import {
   playersInGame,
@@ -194,6 +196,17 @@ export default function SchedulePanel({ open, onClose, schedule, later, league, 
               </ul>
             </section>
           )}
+
+          {shown?.games?.some((game) => hasForecast(game.weather)) && (
+            <p className="section-foot schedule-foot">
+              Weather from{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+                Open-Meteo
+              </a>
+              , for the hours each game is played and updated with every refresh. Forecasts reach two weeks out and
+              firm up closer to kickoff.
+            </p>
+          )}
         </div>
       )}
     </Sheet>
@@ -222,6 +235,8 @@ function GameRow({ game, mine }) {
         )}
         {game.current && status === 'upcoming' && <span className="game-next">Up next</span>}
       </span>
+      {/* A finished game's forecast is old news. */}
+      {status !== 'final' && <WeatherLine weather={game.weather} />}
       {mine.length > 0 && <Yours players={mine} />}
     </>
   )

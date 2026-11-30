@@ -20,6 +20,7 @@ import {
   weekSchedule
 } from './lib/schedule.mjs'
 import { addByeOptions, laterWeeks } from './lib/byes.mjs'
+import { addWeather, loadForecasts } from './lib/weather.mjs'
 import { playoffPicture } from './lib/playoffs.mjs'
 import { lockPicks, pickReport, readHistory, recordWeek, statsId, weeksToRecord, writeHistory } from './lib/picks.mjs'
 import { buildDepth, findOpportunities, openingCandidates } from './lib/opportunity.mjs'
@@ -80,6 +81,12 @@ async function main() {
       projections: await sleeper.getProjections(season, next)
     }))
   )
+
+  // Game day weather, before any player is given a game, so each player's game
+  // carries its forecast. Two weeks out is as far as a forecast goes.
+  const nearSchedules = [schedule, nextSchedule, ...later.map((entry) => entry.schedule)]
+  const forecasts = await loadForecasts(nearSchedules)
+  for (const near of nearSchedules) addWeather(near, forecasts)
 
   // The players file is already downloaded for usage, so this costs no request.
   const nflversePlayers = await loadCSV('players/players.csv', 'nflverse players').catch(() => [])
@@ -251,7 +258,8 @@ async function main() {
   const laterSchedules = []
   for (let next = week + 1; next <= LAST_WEEK; next++) {
     const games = later.find((entry) => entry.week === next)?.schedule ?? (await loadSchedule(season, next))
-    const entry = weekSchedule(games, next)
+    // Too far out for a forecast, but the roof is known.
+    const entry = weekSchedule(addWeather(games, forecasts), next)
     if (entry.games.length > 0) laterSchedules.push(entry)
   }
 
