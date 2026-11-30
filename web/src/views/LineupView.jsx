@@ -12,6 +12,8 @@ import {
   matchupText
 } from '../components/ui.jsx'
 import Portrait from '../components/Portrait.jsx'
+import WeatherLine from '../components/Weather.jsx'
+import { weatherLine } from '../lib/weather.js'
 import { formatPoints, signed, plural, clockTime, localDayKey } from '../lib/format.js'
 import { sortBySlot, slotLabel, slotOf, gameState } from '../lib/lineup.js'
 import { defenseNote, matchupGrade } from '../lib/opponent.js'
@@ -464,6 +466,11 @@ function Schedule({ league, report, now, onOpenPlayer }) {
                       player={player}
                       lead={<SlotPill label={slotLabel(player)} position={player.position} />}
                       sub={`${player.game.matchup} · ${player.team}`}
+                      note={
+                        gameState(player, now) !== 'played' && weatherLine(player.game.weather) ? (
+                          <WeatherLine weather={player.game.weather} className="row-weather" />
+                        ) : null
+                      }
                       trail={<GameTime player={player} now={now} />}
                       onSelect={onOpenPlayer}
                       chevron={false}

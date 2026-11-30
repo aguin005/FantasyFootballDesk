@@ -10,6 +10,7 @@ import PointsChart from './PointsChart.jsx'
 import { defenseSentence, matchupGrade } from '../lib/opponent.js'
 import { findPick, rivalWord, verdict } from '../lib/picks.js'
 import { byeLine } from '../lib/byes.js'
+import { weatherAdvice, weatherIcon, weatherImpact, weatherSentence } from '../lib/weather.js'
 
 /**
  * Everything known about one player, in one place. The rows in every list stay
@@ -43,6 +44,7 @@ export default function PlayerSheet({ player, news, receptionPoints, pickReport,
 const GRADE_TONE = { soft: 'var(--green)', tough: 'var(--red)' }
 
 function PlayerDetail({ player, news, receptionPoints, pick, bye, now }) {
+  const forecast = weatherFact(player, now)
   const stories = storiesFor(player, news)
   const espnPage = /^\d+$/.test(String(player.espnId || '')) ? `https://www.espn.com/nfl/player/_/id/${player.espnId}` : null
   const level = injuryLevel(player.injuryStatus)
@@ -103,6 +105,12 @@ function PlayerDetail({ player, news, receptionPoints, pick, bye, now }) {
             <Icon name="calendar" />
             <span>{gameLine(player, now)}</span>
           </li>
+          {forecast && (
+            <li className="weather-fact" style={{ '--fact-tone': forecast.tone }}>
+              <Icon name={forecast.icon} />
+              <span>{forecast.text}</span>
+            </li>
+          )}
           {linesLine(player) && (
             <li>
               <Icon name="chart" />
@@ -324,6 +332,27 @@ function gameLine(player, now) {
   if (state === 'played') return `${game.matchup}, already played`
   if (!game.kickoffISO) return `${game.matchup}, ${game.weekday || 'time to be announced'}`
   return `${game.matchup}, ${weekday(game.kickoffISO)} at ${clockTime(game.kickoffISO)}`
+}
+
+const IMPACT_TONE = { high: 'var(--red)', some: 'var(--orange)' }
+
+/**
+ * The forecast for a game still to come, with what it means for this player
+ * when the weather is strong enough to matter. Null once the game has started
+ * or when there is nothing to say yet.
+ */
+function weatherFact(player, now) {
+  const weather = player.game?.weather
+  if (!weather || gameState(player, now) !== 'upcoming') return null
+  const sentence = weatherSentence(weather)
+  if (!sentence) return null
+  const impact = weatherImpact(weather)
+  const advice = impact ? weatherAdvice(weather, player.position) : null
+  return {
+    icon: weatherIcon(weather) || 'cloud',
+    tone: IMPACT_TONE[impact],
+    text: advice ? `${sentence} ${advice}` : sentence
+  }
 }
 
 /**

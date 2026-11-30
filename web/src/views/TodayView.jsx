@@ -9,6 +9,7 @@ import { PlayoffCard } from '../components/Playoffs.jsx'
 import { topPickLine } from '../lib/picks.js'
 import { coverFor, coverLine } from '../lib/byes.js'
 import { isUnseen } from '../lib/seen.js'
+import { factorPhrase, weatherAdvice, weatherAlerts, weatherIcon } from '../lib/weather.js'
 
 const CHANGE_KINDS = {
   downgrade: { label: 'Injury', tone: 'red' },
@@ -67,7 +68,14 @@ export default function TodayView({
       ) : (
         <Summary league={league} report={report} now={now} />
       )}
-      <LineupCheck report={report} byes={byes} handcuffs={handcuffs} onOpenPlayer={onOpenPlayer} onNavigate={onNavigate} />
+      <LineupCheck
+        report={report}
+        byes={byes}
+        handcuffs={handcuffs}
+        weather={weatherAlerts(league.roster, now)}
+        onOpenPlayer={onOpenPlayer}
+        onNavigate={onNavigate}
+      />
       <PlayoffCard picture={league.playoffs} onOpen={onOpenStandings} />
       <ByesNextWeek byes={byes} onNavigate={onNavigate} />
       <Changes entries={leagueChanges} seenSince={seenSince} now={now} onOpenPlayer={onOpenPlayer} />
@@ -186,11 +194,11 @@ function dayWord(iso, now) {
   return weekday(iso)
 }
 
-function LineupCheck({ report, byes, handcuffs, onOpenPlayer, onNavigate }) {
+function LineupCheck({ report, byes, handcuffs, weather, onOpenPlayer, onNavigate }) {
   const urgent = report.swaps.filter((swap) => swap.urgent)
   const upgrades = report.swaps.filter((swap) => !swap.urgent)
   const nothing =
-    urgent.length + upgrades.length + report.stranded.length + report.watch.length + handcuffs.length === 0
+    urgent.length + upgrades.length + report.stranded.length + report.watch.length + handcuffs.length + weather.length === 0
   const allLocked = report.scheduleKnown && report.progress.upcoming === 0 && report.starters.length > 0
 
   return (
@@ -275,6 +283,17 @@ function LineupCheck({ report, byes, handcuffs, onOpenPlayer, onNavigate }) {
                 />
               </li>
             ))}
+            {weather.map(({ weather: forecast, players }) => (
+              <li key={players[0].playerId}>
+                <AlertRow
+                  tone="orange"
+                  icon={weatherIcon(forecast)}
+                  title={`Bad weather for ${nameList(players)}`}
+                  sub={`${factorPhrase(forecast)}. ${weatherAdvice(forecast, players[0].position) || ''}`.trim()}
+                  onClick={() => onOpenPlayer(players[0])}
+                />
+              </li>
+            ))}
             {upgrades.length > 0 && (
               <li>
                 <AlertRow
@@ -323,6 +342,13 @@ function ByesNextWeek({ byes, onNavigate }) {
       </div>
     </Section>
   )
+}
+
+/** "Josh Allen", "Josh Allen and Brandon Aubrey", or a longer list with commas. */
+function nameList(players) {
+  const names = players.map((player) => player.name)
+  if (names.length <= 2) return names.join(' and ')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
 function AlertRow({ tone, icon, title, sub, onClick }) {

@@ -1755,6 +1755,66 @@ a.row:active {
   color: var(--label);
 }
 
+/* A game's weather on one line, tinted when it is strong enough to matter. */
+.weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--label-2);
+}
+
+.weather svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+
+.weather > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.weather[data-impact='some'] {
+  color: var(--orange-ink);
+}
+
+.weather[data-impact='high'] {
+  color: var(--red-ink);
+  font-weight: 600;
+}
+
+.game .weather {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+
+.row-weather {
+  display: flex;
+  margin-top: 3px;
+}
+
+/* Rows are narrow next to their kickoff time, so the weather wraps there. */
+.row-weather > span {
+  white-space: normal;
+}
+
+.row-weather svg {
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+.schedule-foot {
+  margin-top: 20px;
+}
+
+.schedule-foot a {
+  color: var(--tint-ink);
+}
+
 .game-mine .is-bench {
   color: var(--label-2);
 }

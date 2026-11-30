@@ -7,6 +7,7 @@
 // a weak defense that a free agent beats, and has a boom-or-bust receiver on the
 // bench. The opponent has two starters on bye and one out, each with a bench
 // player to cover. MOCK_NOW moves the clock and MOCK_WEEK moves Sleeper's week.
+// MOCK_WEATHER_DOWN makes the weather service fail.
 
 const NOW = Date.parse(process.env.MOCK_NOW || '2026-11-03T16:00:00Z')
 const WEEK = Number(process.env.MOCK_WEEK || 9)
@@ -116,8 +117,12 @@ const NFL = ['ARI', 'ATL', 'BAL', 'BUF', 'CAR', 'CHI', 'CIN', 'CLE', 'DAL', 'DEN
   'LAC', 'LA', 'LV', 'MIA', 'MIN', 'NE', 'NO', 'NYG', 'NYJ', 'PHI', 'PIT', 'SEA', 'SF', 'TB', 'TEN', 'WAS']
 const BYES = { 9: ['PIT', 'TEN'], 10: ['CHI', 'TB', 'PHI', 'DEN'], 11: ['SEA', 'NE', 'LA', 'CLE', 'ATL', 'GB'] }
 const day = (week, offset) => new RealDate(RealDate.UTC(2026, 10, 5 + (week - 9) * 7 + offset)).toISOString().slice(0, 10)
+// Stadium names for the games file. The roof column is blank, as nflverse leaves
+// it before a game, except Detroit's dome. Week 10's Baltimore at Buffalo game is
+// played in London.
+const STADIUMS = { CAR: 'Bank of America Stadium', NYJ: 'MetLife Stadium', DET: 'Ford Field', MIN: 'U.S. Bank Stadium', DAL: 'AT&T Stadium' }
 function gamesCsv() {
-  const rows = ['game_id,season,game_type,week,gameday,weekday,gametime,away_team,away_score,home_team,home_score,spread_line,total_line,espn']
+  const rows = ['game_id,season,game_type,week,gameday,weekday,gametime,away_team,away_score,home_team,home_score,spread_line,total_line,espn,location,roof,stadium_id,stadium']
   for (const week of [9, 10, 11]) {
     const playing = NFL.filter((team) => !BYES[week].includes(team))
     const order = [...playing.slice(week), ...playing.slice(0, week)]
@@ -126,10 +131,41 @@ function gamesCsv() {
       const last = i === order.length - 2
       const when = first ? [day(week, 0), 'Thursday', '20:15'] : last ? [day(week, 4), 'Monday', '20:15'] : [day(week, 3), 'Sunday', '13:00']
       const line = i % 4 === 0 ? `${(i % 3) - 2.5},${42.5 + (i % 5)}` : ','
-      rows.push(`2026_${week}_${order[i]}_${order[i + 1]},2026,REG,${week},${when[0]},${when[1]},${when[2]},${order[i]},,${order[i + 1]},,${line},40${week}${i}`)
+      const [away, home] = [order[i], order[i + 1]]
+      const venue = week === 10 && home === 'BUF'
+        ? 'Neutral,outdoors,LON00,Wembley Stadium'
+        : `Home,${home === 'DET' ? 'dome' : ''},${home}00,${STADIUMS[home] || `${home} Stadium`}`
+      rows.push(`2026_${week}_${away}_${home},2026,REG,${week},${when[0]},${when[1]},${when[2]},${away},,${home},,${line},40${week}${i},${venue}`)
     }
   }
   return rows.join('\n')
+}
+
+// ---- Open-Meteo ---------------------------------------------------------------
+
+// Hourly forecasts for two weeks from the start of today, by stadium latitude.
+// Sunday in Charlotte, where Buffalo plays in week 9, is windy and wet. MetLife
+// is breezy, Seattle drizzly, London cool, and everywhere else mild.
+function forecast(url) {
+  if (process.env.MOCK_WEATHER_DOWN) return new Response('{"error":true,"reason":"down"}', { status: 503 })
+  const query = new URL(url).searchParams
+  const lats = query.get('latitude').split(',').map(Number)
+  const days = Number(query.get('forecast_days'))
+  const start = Math.floor(NOW / 86400e3) * 86400
+  const time = Array.from({ length: days * 24 }, (_, hour) => start + hour * 3600)
+  const weather = (lat) =>
+    lat === 35.226 ? { temperature_2m: 46, apparent_temperature: 38, precipitation_probability: 85, precipitation: 0.15, snowfall: 0, weather_code: 63, wind_speed_10m: 22, wind_gusts_10m: 34 }
+      : lat === 40.814 ? { temperature_2m: 41, apparent_temperature: 33, precipitation_probability: 10, precipitation: 0, snowfall: 0, weather_code: 3, wind_speed_10m: 16, wind_gusts_10m: 24 }
+        : lat === 47.595 ? { temperature_2m: 48, apparent_temperature: 45, precipitation_probability: 40, precipitation: 0.01, snowfall: 0, weather_code: 53, wind_speed_10m: 7, wind_gusts_10m: 12 }
+          : lat > 50 ? { temperature_2m: 47, apparent_temperature: 43, precipitation_probability: 20, precipitation: 0, snowfall: 0, weather_code: 2, wind_speed_10m: 9, wind_gusts_10m: 15 }
+            : { temperature_2m: 58, apparent_temperature: 58, precipitation_probability: 5, precipitation: 0, snowfall: 0, weather_code: 1, wind_speed_10m: 6, wind_gusts_10m: 11 }
+  const answers = lats.map((lat) => {
+    const values = weather(lat)
+    const hourly = { time }
+    for (const [name, value] of Object.entries(values)) hourly[name] = time.map(() => value)
+    return { latitude: lat, hourly }
+  })
+  return answers.length === 1 ? answers[0] : answers
 }
 
 // Weekly scores are standard points with no receptions, so every scoring format
@@ -298,6 +334,7 @@ const routes = [
   ['view=mMatchupScore', espnSchedule],
   ['leagues/123', espnLeague],
   ['nfldata/master/data/games.csv', gamesCsv(), 'text'],
+  ['api.open-meteo.com/v1/forecast', forecast],
   ['players/players.csv', playersCsv, 'text'],
   ['stats_player_week_2026.csv', weeklyCsv, 'text'],
   ['site.api.espn.com/apis/site/v2/sports/football/nfl/injuries', { injuries: [{ injuries: [{ athlete: { id: '11003' }, status: 'Out', shortComment: 'Ankle' }] }] }],
@@ -319,6 +356,7 @@ globalThis.fetch = async (input, options) => {
   const hit = routes.find(([key]) => url.includes(key))
   if (!hit) return new Response('not found', { status: 404 })
   const body = typeof hit[1] === 'function' ? hit[1](url, options) : hit[1]
+  if (body instanceof Response) return body
   return new Response(hit[2] === 'text' ? body : JSON.stringify(body), { status: 200 })
 }
 if (process.env.MOCK_REQUEST_LOG) {

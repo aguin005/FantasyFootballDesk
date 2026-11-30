@@ -49,7 +49,15 @@ export async function loadSchedule(season, week) {
         date: game.gameday,
         kickoff: game.gametime || null,
         kickoffISO: toISO(game.gameday, game.gametime),
-        espnGameId: game.espn || null
+        espnGameId: game.espn || null,
+        // Where it is played, for the weather. A neutral site is named by its
+        // stadium id, and roof is the games file's own word for the cover.
+        venue: {
+          id: game.stadium_id || null,
+          name: game.stadium || null,
+          neutral: game.location === 'Neutral',
+          roof: game.roof || null
+        }
       }
       const total = toNumber(game.total_line)
       const spread = toNumber(game.spread_line)
@@ -177,7 +185,8 @@ export function weekSchedule(schedule, week) {
       weekday: game.weekday,
       awayScore: game.opponentScore,
       homeScore: game.score,
-      espnGameId: game.espnGameId
+      espnGameId: game.espnGameId,
+      ...(game.weather ? { weather: game.weather } : {})
     })
   }
   const kickoff = (game) => Date.parse(game.kickoffISO) || Number.MAX_SAFE_INTEGER
@@ -342,6 +351,7 @@ export function gameFor(player, schedule) {
     spread: game.spread,
     total: game.total,
     teamImplied: game.teamImplied,
-    opponentImplied: game.opponentImplied
+    opponentImplied: game.opponentImplied,
+    ...(game.weather ? { weather: game.weather } : {})
   }
 }
