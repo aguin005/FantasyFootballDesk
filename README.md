@@ -451,7 +451,9 @@ roofs, which close when the weather turns.
 
 - **The window is the game itself.** The forecast is read hour by hour from the kickoff hour
   through the next three, about as long as a game runs. The line shows the temperature at kickoff,
-  the sky at its worst hour, the best chance of rain or snow, and the strongest sustained wind.
+  the sky at its worst hour, the best chance of rain or snow, and the strongest sustained wind,
+  with gusts when they run well above it. The sky comes from one forecast model and the chance
+  from many, so a sky calling for rain at under a 20% chance shows as cloudy.
 - **It is tinted when it matters.** Orange when it might, red when it should change a decision.
   Wind starts to show at 15 mph and cuts into deep passing and long field goals around 20, gusts
   count from 30, rain from a tenth of an inch over the game and heavy from four tenths, snow from a

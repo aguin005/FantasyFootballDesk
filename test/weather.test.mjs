@@ -34,6 +34,11 @@ test('one short line per game', () => {
   assert.equal(weatherLine(mild), '52° · Mostly clear')
   assert.equal(weatherLine(day({ code: 63, precipChance: 70, wind: 18 })), '52° · Rain 70% · Wind 18 mph')
   assert.equal(weatherLine(day({ code: 73, precipChance: null })), '52° · Snow', 'no chance on file')
+  assert.equal(weatherLine(day({ code: 51, precipChance: 1, precip: 0.02 })), '52° · Cloudy', 'drizzle at a 1% chance reads as cloudy')
+  assert.equal(weatherLine(day({ code: 61, precipChance: 20 })), '52° · Light rain 20%')
+  assert.equal(weatherLine(day({ wind: 11, gusts: 32 })), '52° · Mostly clear · Wind 11 mph, gusts 32', 'gusts that tint the line are named in it')
+  assert.equal(weatherLine(day({ wind: 6, gusts: 30 })), '52° · Mostly clear · Wind 6 mph, gusts 30')
+  assert.equal(weatherLine(day({ wind: 25, gusts: 31 })), '52° · Mostly clear · Wind 25 mph', 'gusts close to the wind add nothing')
 })
 
 test('the weather matters from 15 mph of wind, real rain or snow, or bitter cold', () => {
@@ -60,6 +65,7 @@ test('the icon follows the strongest factor, then the sky', () => {
   assert.equal(weatherIcon(day({ code: 63, precip: 0.2, precipChance: 90, wind: 24 })), 'wind')
   assert.equal(weatherIcon({ roof: 'dome' }), 'roof')
   assert.equal(weatherIcon({ roof: 'open' }), null)
+  assert.equal(weatherIcon(day({ code: 63, precipChance: 5 })), 'cloud', 'rain that will probably not come')
 })
 
 test('what it means depends on the position', () => {

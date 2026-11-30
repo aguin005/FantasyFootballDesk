@@ -41,6 +41,20 @@ export function severity(code) {
   return condition(code)?.rank ?? -1
 }
 
+const WET = ['rain', 'snow', 'ice', 'storm']
+
+/**
+ * The sky to show for a game. The weather code comes from one forecast model's
+ * worst hour, while the chance of rain or snow comes from many, so a code can
+ * call for drizzle that the chance puts at 1%. Under a 20% chance the sky reads
+ * as cloudy instead.
+ */
+export function sky(weather) {
+  const named = condition(weather?.code)
+  if (named && WET.includes(named.kind) && weather.precipChance != null && weather.precipChance < 20) return condition(3)
+  return named
+}
+
 /** True when a game has a forecast to show, rather than a roof or nothing yet. */
 export function hasForecast(weather) {
   return weather?.roof === 'open' && weather.temp != null
@@ -57,7 +71,7 @@ const likely = (weather) => weather.precipChance == null || weather.precipChance
 export function weatherFactors(weather) {
   if (!hasForecast(weather)) return []
   const factors = []
-  const kind = condition(weather.code)?.kind
+  const kind = sky(weather)?.kind
   if (weather.wind >= 15) {
     const gusts = weather.gusts >= weather.wind + 10 ? `, gusts to ${weather.gusts}` : ''
     factors.push({ key: 'wind', strong: weather.wind >= 20, text: `Wind ${weather.wind} mph${gusts}` })
@@ -98,7 +112,7 @@ export function weatherIcon(weather) {
   if (!hasForecast(weather)) return null
   const factor = weatherFactors(weather)[0]
   if (factor) return { wind: 'wind', snow: 'snow', ice: 'snow', rain: 'rain', storm: 'storm', cold: 'cold' }[factor.key]
-  const kind = condition(weather.code)?.kind
+  const kind = sky(weather)?.kind
   return { clear: 'sun', partly: 'partlyCloudy', cloud: 'cloud', fog: 'fog', rain: 'rain', snow: 'snow', ice: 'snow', storm: 'storm' }[kind] || 'cloud'
 }
 
@@ -111,11 +125,13 @@ export function weatherLine(weather) {
   if (weather.roof === 'dome') return 'Indoors'
   if (weather.roof === 'retractable') return 'Retractable roof'
   if (!hasForecast(weather)) return null
-  const sky = condition(weather.code)
-  const wet = sky && ['rain', 'snow', 'ice', 'storm'].includes(sky.kind)
+  const named = sky(weather)
   const parts = [`${weather.temp}°`]
-  if (sky) parts.push(wet && weather.precipChance != null ? `${sky.label} ${weather.precipChance}%` : sky.label)
-  if (weather.wind >= 10) parts.push(`Wind ${weather.wind} mph`)
+  if (named) parts.push(WET.includes(named.kind) && weather.precipChance != null ? `${named.label} ${weather.precipChance}%` : named.label)
+  // Gusts are named when they stand well above the wind, which is when they
+  // are the reason a line is tinted.
+  const gusts = weather.gusts >= 30 && weather.gusts >= weather.wind + 10 ? `, gusts ${weather.gusts}` : ''
+  if (weather.wind >= 10 || gusts) parts.push(`Wind ${weather.wind} mph${gusts}`)
   return parts.join(' · ')
 }
 
@@ -129,7 +145,7 @@ const PASSING = new Set(['QB', 'WR', 'TE'])
 export function weatherAdvice(weather, position) {
   const factor = weatherFactors(weather)[0]
   if (!factor) return null
-  const wet = ['rain', 'snow', 'ice', 'storm'].includes(factor.key)
+  const wet = WET.includes(factor.key)
   if (factor.key === 'cold') {
     return position === 'K' ? 'Bitter cold shortens kicks.' : PASSING.has(position) ? 'Bitter cold can make the ball hard to throw and catch.' : null
   }
@@ -159,12 +175,12 @@ export function weatherSentence(weather) {
   if (weather.roof === 'dome') return `Played indoors${at}, so the weather is no factor.`
   if (weather.roof === 'retractable') return `Retractable roof${at}, which usually closes in bad weather.`
   if (!hasForecast(weather)) return null
-  const sky = condition(weather.code)
+  const named = sky(weather)
   const parts = [`${weather.temp}°F`]
   if (weather.feelsLike != null && Math.abs(weather.feelsLike - weather.temp) >= 5) parts.push(`feels like ${weather.feelsLike}°F`)
-  if (sky) {
-    const wet = ['rain', 'snow', 'ice', 'storm'].includes(sky.kind)
-    parts.push(wet && weather.precipChance != null ? `${sky.label.toLowerCase()} (${weather.precipChance}% chance)` : sky.label.toLowerCase())
+  if (named) {
+    const label = named.label.toLowerCase()
+    parts.push(WET.includes(named.kind) && weather.precipChance != null ? `${label} (${weather.precipChance}% chance)` : label)
   }
   if (weather.wind != null) {
     const gusts = weather.gusts >= weather.wind + 10 ? ` with gusts to ${weather.gusts}` : ''
