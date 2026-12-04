@@ -331,6 +331,47 @@
             "reason": "Moves into TEN's top three receivers with Wan'Dale Robinson on IR",
             "lockedAt": "2026-11-26T00:53:33.378Z"
           }
+        ],
+        "13": [
+          {
+            "playerId": "7812",
+            "statsId": "7812",
+            "espnId": "4360739",
+            "sleeperId": "7812",
+            "name": "Simi Fehoko",
+            "position": "WR",
+            "team": "ARI",
+            "score": 86,
+            "projected": 6.9,
+            "reason": "Moves into ARI's top three receivers with Michael Wilson on IR and Kendrick Bourne on IR",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
+          },
+          {
+            "playerId": "WAS",
+            "statsId": "WAS",
+            "espnId": null,
+            "sleeperId": "WAS",
+            "name": "Washington Commanders",
+            "position": "DEF",
+            "team": "WAS",
+            "score": 85,
+            "projected": 7.4,
+            "reason": "Projected 7.4 points, 0.2 above your worst DEF at 7.2",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
+          },
+          {
+            "playerId": "DET",
+            "statsId": "DET",
+            "espnId": null,
+            "sleeperId": "DET",
+            "name": "Detroit Lions",
+            "position": "DEF",
+            "team": "DET",
+            "score": 84,
+            "projected": 6.5,
+            "reason": "Projected 6.5 points, 0.7 below your worst DEF at 7.2",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
+          }
         ]
       },
       "weeks": {
@@ -1318,6 +1359,47 @@
             "projected": 9.5,
             "reason": "Projected 9.5 points, 1.7 above your worst RB at 7.8",
             "lockedAt": "2026-11-26T00:53:33.378Z"
+          }
+        ],
+        "13": [
+          {
+            "playerId": "4576297",
+            "statsId": "11603",
+            "espnId": "4576297",
+            "sleeperId": "11603",
+            "name": "AJ Barner",
+            "position": "TE",
+            "team": "SEA",
+            "score": 90,
+            "projected": 9.5,
+            "reason": "Projected 9.5 points, 1.2 above your worst TE at 8.3",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
+          },
+          {
+            "playerId": "5081335",
+            "statsId": "13968",
+            "espnId": "5081335",
+            "sleeperId": "13968",
+            "name": "Drew Stevens",
+            "position": "K",
+            "team": "WSH",
+            "score": 84,
+            "projected": 10.6,
+            "reason": "Projected 10.6 points, 0.6 above your worst K at 10.0",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
+          },
+          {
+            "playerId": "4360739",
+            "statsId": "7812",
+            "espnId": "4360739",
+            "sleeperId": "7812",
+            "name": "Simi Fehoko",
+            "position": "WR",
+            "team": "ARI",
+            "score": 79,
+            "projected": 6.9,
+            "reason": "Moves into ARI's top three receivers with Michael Wilson on IR and Kendrick Bourne on IR",
+            "lockedAt": "2026-12-03T13:36:17.303Z"
           }
         ]
       },
