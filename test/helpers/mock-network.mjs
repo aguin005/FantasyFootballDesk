@@ -128,7 +128,7 @@ const BYES = { 9: ['PIT', 'TEN'], 10: ['CHI', 'TB', 'PHI', 'DEN'], 11: ['SEA', '
 const day = (week, offset) => new RealDate(RealDate.UTC(2026, 10, 5 + (week - 9) * 7 + offset)).toISOString().slice(0, 10)
 // Stadium names for the games file. The roof column is blank, as nflverse leaves
 // it before a game, except Detroit's dome. Week 10's Baltimore at Buffalo game is
-// played in London, and so is one early game in week 3.
+// played in London, and so is Cincinnati's week 3 game, a Sunday morning there.
 const STADIUMS = { CAR: 'Bank of America Stadium', NYJ: 'MetLife Stadium', DET: 'Ford Field', MIN: 'U.S. Bank Stadium', DAL: 'AT&T Stadium' }
 // Weeks 1 to 8 have every team playing, a late afternoon window and a Sunday
 // night game. Weeks 9 to 11 keep the Thursday, Sunday and Monday shape the other
@@ -143,11 +143,11 @@ function weekGames(week) {
       i === 0 ? [day(week, 0), 'Thursday', '20:15']
         : i === order.length - 2 ? [day(week, 4), 'Monday', '20:15']
           : week < 9 && i === order.length - 4 ? [day(week, 3), 'Sunday', '20:20']
-            : week === 3 && i === 10 ? [day(week, 3), 'Sunday', '09:30']
+            : week === 3 && i === 2 ? [day(week, 3), 'Sunday', '09:30']
               : week < 9 && i >= 2 && i <= 8 ? [day(week, 3), 'Sunday', '16:25']
                 : [day(week, 3), 'Sunday', '13:00']
     const venue = (week === 10 && home === 'BUF') ? 'Neutral,outdoors,LON00,Wembley Stadium'
-      : (week === 3 && i === 10) ? 'Neutral,outdoors,LON02,Tottenham Hotspur Stadium'
+      : (week === 3 && i === 2) ? 'Neutral,outdoors,LON02,Tottenham Hotspur Stadium'
         : `Home,${home === 'DET' ? 'dome' : ''},${home}00,${STADIUMS[home] || `${home} Stadium`}`
     games.push({ away, home, when, venue, index: i })
   }

@@ -44,6 +44,7 @@ export async function seasonHistory(lineups, { scheduleFor, logs, crosswalk }) {
         starter: Boolean(player.starter),
         points: player.points ?? null,
         kickoffISO: game?.entry.kickoffISO || null,
+        opponent: game?.opponent || null,
         venue: key
       })
     }
@@ -58,12 +59,12 @@ function gameOf(player, week, schedule, logs) {
   const opponent = (logs?.current?.get(player.espnId) || []).find((row) => row.week === week)?.opponent
   if (opponent && schedule.has(opponent)) {
     const entry = schedule.get(opponent)
-    return { entry, home: entry.home ? opponent : entry.opponent }
+    return { entry, opponent, home: entry.home ? opponent : entry.opponent }
   }
   const team = normalizeTeam(player.team)
   if (schedule.has(team)) {
     const entry = schedule.get(team)
-    return { entry, home: entry.home ? team : entry.opponent }
+    return { entry, opponent: entry.opponent, home: entry.home ? team : entry.opponent }
   }
   return null
 }
