@@ -22,6 +22,7 @@ import {
 import { addByeOptions, laterWeeks } from './lib/byes.mjs'
 import { addWeather, loadForecasts } from './lib/weather.mjs'
 import { playoffPicture } from './lib/playoffs.mjs'
+import { seasonHistory } from './lib/season.mjs'
 import { lockPicks, pickReport, readHistory, recordWeek, statsId, weeksToRecord, writeHistory } from './lib/picks.mjs'
 import { buildDepth, findOpportunities, openingCandidates } from './lib/opportunity.mjs'
 import { loadGameLogs, gameLogFor, opponentHistoryFor, swingFor } from './lib/gamelog.mjs'
@@ -104,6 +105,12 @@ async function main() {
     fetchSocial(config.social)
   ])
   const crosswalk = buildCrosswalk(players)
+  // Finished weeks' games for the season story, each week read once for every league.
+  const pastSchedules = new Map()
+  const scheduleFor = (past) => {
+    if (!pastSchedules.has(past)) pastSchedules.set(past, loadSchedule(season, past))
+    return pastSchedules.get(past)
+  }
 
   const leagues = []
   const problems = []
@@ -207,6 +214,10 @@ async function main() {
     // season is only an input, so it is not shipped.
     league.playoffs = playoffPicture(league, { week })
     delete league.season
+
+    // Every finished week, for the season story. The adapter's lineups are the input.
+    league.history = await seasonHistory(league.lineups, { scheduleFor, logs, crosswalk })
+    delete league.lineups
 
     league.waivers = rankCandidates(league.candidates, league.roster, weights, waiverLimit)
   }
