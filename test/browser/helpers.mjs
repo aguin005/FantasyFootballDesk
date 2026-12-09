@@ -50,12 +50,28 @@ export function dashboard() {
   return structuredClone(fixture.data)
 }
 
+const sealed = new Map()
+/** The same dashboard as the refresh publishes it locked with pin: the sealed file and its stamp. */
+export function sealedDashboard(pin) {
+  if (!sealed.has(pin)) {
+    const run = runRefresh({ now: NOW, env: { SITE_PIN: pin, GITHUB_REPOSITORY: 'tests/league-desk' } })
+    if (run.status !== 0) throw new Error(run.log)
+    sealed.set(pin, run)
+  }
+  const run = sealed.get(pin)
+  return { data: structuredClone(run.data), stamp: run.stamp }
+}
+
 /**
  * A phone sized page on the app, with the dashboard served from data and every
  * outside host blocked, so nothing depends on the network. Page errors and
  * console errors collect in errors.
  */
-export async function open(browser, data, { at = NOW, scheme = 'dark', device = 'iPhone 14 Pro', reducedMotion = 'no-preference', errors = [] } = {}) {
+export async function open(
+  browser,
+  data,
+  { at = NOW, scheme = 'dark', device = 'iPhone 14 Pro', reducedMotion = 'no-preference', errors = [], stamp, ready = '.large-title' } = {}
+) {
   const { devices } = playwright()
   const context = await browser.newContext({ ...devices[device], serviceWorkers: 'block', timezoneId: 'America/New_York', colorScheme: scheme, reducedMotion })
   const page = await context.newPage()
@@ -65,10 +81,12 @@ export async function open(browser, data, { at = NOW, scheme = 'dark', device = 
   })
   await page.clock.setFixedTime(new Date(at))
   await page.route('**/data/dashboard.json*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) }))
-  await page.route('**/data/stamp.json*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ generatedAt: data.generatedAt }) }))
+  await page.route('**/data/stamp.json*', (route) =>
+    route.fulfill({ contentType: 'application/json', body: JSON.stringify(stamp || { generatedAt: data.generatedAt }) })
+  )
   await page.route(/espncdn|sleepercdn|api\.sleeper\.app/, (route) => route.abort())
   await page.goto(URL)
-  await page.locator('.large-title').waitFor()
+  await page.locator(ready).waitFor()
   return { context, page }
 }
 

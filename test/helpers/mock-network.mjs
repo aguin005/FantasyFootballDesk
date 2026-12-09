@@ -303,27 +303,6 @@ const espnTeams = squads.map((squad, index) => ({
   record: { overall: { ...records[index], ties: 0 } },
   roster: { entries: squad.map((p, slot) => ({ lineupSlotId: SLOT_ID[LINEUP[slot] || 'BE'], playerPoolEntry: { player: espnPlayer(p) } })) }
 }))
-// One team's roster in a finished week, as ESPN answers forTeamId with a scoring
-// period: every player's points for that week in his stats and on the entry.
-const espnLineup = (url) => {
-  const query = new URL(url).searchParams
-  const team = Number(query.get('forTeamId'))
-  const week = Number(query.get('scoringPeriodId'))
-  return {
-    teams: [{
-      id: team,
-      roster: {
-        entries: squads[team - 1].map((p, slot) => ({
-          lineupSlotId: SLOT_ID[LINEUP[slot] || 'BE'],
-          playerPoolEntry: {
-            appliedStatTotal: weekPoints(p, week),
-            player: { ...espnPlayer(p), stats: [{ statSourceId: 0, scoringPeriodId: week, appliedTotal: weekPoints(p, week) }] }
-          }
-        }))
-      }
-    }]
-  }
-}
 const espnLeague = {
   settings: {
     name: 'Los Hermanos Klub',
@@ -383,7 +362,6 @@ const routes = [
   ['/stats/nfl/', []],
   ['view=kona_player_info', espnFree],
   ['view=mMatchupScore', espnSchedule],
-  ['forTeamId=', espnLineup],
   ['leagues/123', espnLeague],
   ['nfldata/master/data/games.csv', gamesCsv(), 'text'],
   ['api.open-meteo.com/v1/forecast', forecast],

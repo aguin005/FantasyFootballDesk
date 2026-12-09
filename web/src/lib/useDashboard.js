@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { fromBase64, isSealed, open, openWithPin, toBase64 } from './lock.js'
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/dashboard.json`
 const STAMP_URL = `${import.meta.env.BASE_URL}data/stamp.json`
+// The key made from your PIN, kept on this device once you have entered it.
+const KEY_STORE = 'league-desk:key'
 
 // How often the open app asks whether newer data has been published. The answer
 // is a few bytes, and the full file is only downloaded when it says yes.
@@ -18,16 +21,24 @@ const WITHOUT_STAMP_MS = 10 * 60 * 1000
  * moment later. cached is true for that moment. While the app is on screen it
  * checks every minute for a newer refresh and loads it without being asked.
  *
+ * When the file is locked with a PIN, it is opened with the key this device kept
+ * from the last time the PIN was entered. Without a key, or with one that no
+ * longer fits because the PIN changed, locked holds the sealed file until
+ * unlock(pin) opens it. lock() forgets the key on this device.
+ *
  * A failed refresh never throws away data that already loaded. Showing the last
  * good copy with a note is more useful than an error screen, especially offline.
  * reload() resolves to the new data, or null when the fetch failed.
  */
 export function useDashboard() {
-  const [state, setState] = useState({ data: null, error: null, refreshing: false, cached: false })
+  const [state, setState] = useState({ data: null, error: null, refreshing: false, cached: false, locked: null, sealed: false })
   const lastFetch = useRef(0)
   const inFlight = useRef(null)
   const generatedAt = useRef(null)
+  const lockedRef = useRef(null)
+  const envelope = useRef(null)
   generatedAt.current = state.data?.generatedAt || null
+  lockedRef.current = state.locked
 
   const load = useCallback(() => {
     if (inFlight.current) return inFlight.current
@@ -42,9 +53,14 @@ export function useDashboard() {
           throw loadError('corrupt')
         }
       })
-      .then((data) => {
+      .then(async (raw) => {
         lastFetch.current = Date.now()
-        setState({ data, error: null, refreshing: false, cached: false })
+        const { data, locked } = await reveal(raw, envelope)
+        if (locked) {
+          setState({ data: null, error: null, refreshing: false, cached: false, locked, sealed: true })
+          return null
+        }
+        setState({ data, error: null, refreshing: false, cached: false, locked: null, sealed: isSealed(raw) })
         return data
       })
       .catch((error) => {
@@ -61,7 +77,8 @@ export function useDashboard() {
 
   /** Loads the full file only when the published stamp differs from what is on screen. */
   const check = useCallback(async () => {
-    if (inFlight.current || document.visibilityState === 'hidden') return
+    // A locked screen has nothing to refresh until the PIN goes in.
+    if (inFlight.current || lockedRef.current || document.visibilityState === 'hidden') return
     const published = await readStamp()
     if (published === undefined) {
       if (Date.now() - lastFetch.current > WITHOUT_STAMP_MS) load()
@@ -70,9 +87,34 @@ export function useDashboard() {
     }
   }, [load])
 
+  /** Opens the locked file with a PIN. Resolves to whether it was the right one. */
+  const unlock = useCallback(async (pin) => {
+    const sealedFile = lockedRef.current
+    if (!sealedFile) return true
+    try {
+      const { value, key } = await openWithPin(sealedFile, pin)
+      storeKey(key)
+      setState({ data: value, error: null, refreshing: false, cached: false, locked: null, sealed: true })
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  /** Forgets the key on this device and shows the PIN screen. */
+  const lock = useCallback(() => {
+    forgetKey()
+    if (envelope.current) setState((current) => ({ ...current, data: null, cached: false, locked: envelope.current, sealed: true }))
+  }, [])
+
   useEffect(() => {
-    readCached().then((data) => {
-      if (data) setState((current) => (current.data ? current : { ...current, data, cached: true }))
+    readCached().then(async (raw) => {
+      if (!raw) return
+      const { data, locked } = await reveal(raw, envelope)
+      setState((current) => {
+        if (current.data || current.locked) return current
+        return locked ? { ...current, locked, sealed: true } : { ...current, data, cached: true, sealed: isSealed(raw) }
+      })
     })
     load()
 
@@ -89,7 +131,53 @@ export function useDashboard() {
     }
   }, [load, check])
 
-  return { ...state, reload: load }
+  return { ...state, reload: load, unlock, lock }
+}
+
+/**
+ * The data inside a file: as it is when it was published open, or opened with
+ * the key kept on this device. locked is the sealed file when there is no key,
+ * or the key no longer fits. The latest sealed file is kept in envelope, for
+ * lock() to fall back on.
+ */
+async function reveal(raw, envelope) {
+  if (!isSealed(raw)) return { data: raw }
+  envelope.current = raw
+  const key = readKey()
+  if (key) {
+    try {
+      return { data: await open(raw, key) }
+    } catch {
+      // The PIN changed since this device kept its key.
+      forgetKey()
+    }
+  }
+  return { locked: raw }
+}
+
+function readKey() {
+  try {
+    const saved = localStorage.getItem(KEY_STORE)
+    return saved ? fromBase64(saved) : null
+  } catch {
+    return null
+  }
+}
+
+function storeKey(key) {
+  try {
+    localStorage.setItem(KEY_STORE, toBase64(key))
+  } catch {
+    // Storage is off, so the PIN is asked for again next time.
+  }
+}
+
+function forgetKey() {
+  try {
+    localStorage.removeItem(KEY_STORE)
+  } catch {
+    // Nothing kept.
+  }
 }
 
 /**
@@ -116,7 +204,7 @@ async function readCached() {
     const url = new URL(DATA_URL, window.location.href)
     const response = await caches.match(url.origin + url.pathname)
     const data = response ? await response.json() : null
-    return data?.generatedAt ? data : null
+    return data?.generatedAt || isSealed(data) ? data : null
   } catch {
     return null
   }

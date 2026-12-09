@@ -19,12 +19,10 @@ export default async function run(browser) {
   assert.equal(await page.locator('.grain').count(), 1)
   assert.ok((await page.locator('.ambient-rings path').count()) > 10, 'contour rings behind the title')
 
-  // Wrapped is on Today, and only there.
-  assert.equal(await page.locator('.wrapped-card').count(), 1)
+  assert.equal(await page.locator('.wrapped-card, .wrapped').count(), 0, 'Wrapped is gone')
   for (const [key, title] of [['2', 'Lineup'], ['3', 'News'], ['4', 'Waivers'], ['5', 'Trade']]) {
     await page.keyboard.press(key)
     await page.locator('.large-title', { hasText: title }).waitFor()
-    assert.equal(await page.locator('.wrapped-card').count(), 0)
   }
   await page.keyboard.press('2')
   for (const segment of await page.locator('.seg .seg-item').all()) await segment.click()

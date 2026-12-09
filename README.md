@@ -114,6 +114,10 @@ Add two:
 - `ESPN_S2`
 - `SWID`
 
+And one more to lock the site with a PIN, which is a good idea since the address is public:
+
+- `SITE_PIN`, six digits of your choosing. See "PIN lock" below.
+
 ## Step 7. Turn on Pages
 
 Settings, then Pages, then under Build and deployment set Source to **GitHub Actions**. Do not pick
@@ -136,6 +140,11 @@ moment later, so there is no loading screen after the first visit. While it is o
 for a newer refresh every minute by itself, and you can still pull down from the top of any screen,
 the same gesture as any iOS list.
 
+With a PIN set, the first visit on each phone asks for it, and the phone remembers it after that.
+
+A phone keeps the icon it was added with. When the icon changes, remove the app from the Home
+Screen and add it again to pick up the new one.
+
 ## How the pieces fit
 
 ```
@@ -155,7 +164,6 @@ scripts/
   lib/byes.mjs           bye weeks, next weeks' projections, and free agents for each bye week
   lib/playoffs.mjs       plays out the rest of the season for every team's playoff odds
   lib/weather.mjs        stadiums and roofs, and the Open-Meteo forecast for each outdoor game
-  lib/season.mjs         the season history: every finished week's lineup, points, kickoffs and stadiums
   lib/injury.mjs         one injury vocabulary for every source
   lib/http.mjs           fetch with retries
   check-feeds.mjs        npm run feeds, which feeds answer and which columns can be read
@@ -174,14 +182,14 @@ web/src/
   lib/seen.js            which changes you have not seen yet, remembered on the device
   lib/playoffs.js        wording for the playoff race
   lib/weather.js         game weather in words, and when it is strong enough to matter
-  lib/wrapped.js         the Wrapped story: points, top players, twin, the movie, and the rest
-  lib/contours.js        the contour rings and the globe, plain math shared by the screen and the share image
-  lib/shareCard.js       the Wrapped card as an image, and handing it to the share sheet
+  lib/contours.js        the contour rings, plain math shared by the screen and the app icon
+  lib/lock.js            the PIN lock: the key from your PIN, and sealing and opening the data
+  lib/pinGuard.js        wrong PIN lockouts on each device
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
   components/Weather.jsx         one game's weather on one line
-  components/Wrapped.jsx         the Wrapped slides, the trading cards, and the card on Today
-  components/Contours.jsx        animated contour rings, and the globe
+  components/Contours.jsx        animated contour rings
+  components/PinLock.jsx         the PIN screen
   styles.css             the design system: Contour's tokens, the glass, and every component
 web/public/sw.js         offline support for the installed app
 test/                    npm test: unit tests, and the whole refresh against a mocked network
@@ -483,63 +491,39 @@ says a stadium is a fixed dome or open air, so a team moving into a new stadium 
 the schedule. nflverse leaves the roof blank for a retractable roof until the game is played,
 which is why the table holds those.
 
-## Wrapped
+## PIN lock
 
-Your season, told as a run of full screen slides, the way the music apps sum up a year. A card at
-the top of Today opens it for the league you are looking at, and it grows each week as the season
-goes on.
+GitHub Pages publishes the site and its data file to anyone who has the address, and the address is
+easy to find from a public repository. With a PIN, the site opens on a PIN screen instead, and the
+published data file is encrypted, so nobody can read your leagues without the PIN, whether they
+open the site or download the file directly.
 
-1. **The title.** The year, huge, wrapped in rings drawn from your weekly scores.
-2. **Your opening drive.** The first points of your season: in week 1, the starter whose game
-   kicked off first and actually scored.
-3. **Points.** Your season total counting up, your average, how many managers you outscored, your
-   best week, and every week as a bar.
-4. **Your top players.** The five who scored the most for you, counting only the weeks you started
-   them.
-5. **Your top games.** The five biggest single games your starters had, with the week and the
-   opponent.
-6. **Your trading cards.** A card for each of your top five: gold foil for your best, holographic
-   for the next two, chrome for the rest, with a foil that catches the light under your finger. Tap
-   one to flip it for its stats: starts, average, best game, games of 20 or more, steady weeks of 10
-   or more, and its share of your points.
-7. **When you scored.** Your points by kickoff window, from Thursday through Monday night, read on
-   the Eastern clock the league schedules by.
-8. **Your home field.** The stadium where your starters scored the most, on a globe turned to it,
-   with how many points came from there and who scored them.
-9. **The one that got away.** The biggest game a player had on your bench, and how many points sat
-   there all season.
-10. **Your fantasy twin.** The manager whose season moved most like yours: as close as possible
-    week by week, and in step, both above your own averages or both below, as often as possible.
-    It says how often you were in step, both averages, and how your games against each other went.
-11. **Your season, the movie.** The kind of movie your season was, on a poster starring your top
-    player: The Blockbuster (most points and a winning record), The Comeback (one win or none in
-    the first four weeks, winning at least 60% since), The Heartbreaker (at least three places
-    higher in points than in the standings), The Heist (the other way around), The Thriller (a
-    third of your games or more decided by under 10 points), or, when none of those fits, The
-    Rollercoaster or The Slow Burn, depending on whether your weeks swung more or less than the
-    league's typical team.
-12. **Your card.** A summary to share: Share hands a story-sized image to the phone's share sheet,
-    or saves it where the browser cannot share files.
+- **Set it up.** Add a repository secret named `SITE_PIN` with six digits (Step 6). The next refresh
+  publishes the dashboard locked. To change the PIN, change the secret; every device asks for the
+  new one on its next visit. To unlock the site for good, delete the secret. A secret cannot be
+  read back from GitHub, so if you forget the PIN, set a new one.
+- **Each device remembers.** The right PIN once is enough on a phone or computer. The lock button
+  next to refresh, at the top right, forgets it on that device.
+- **Wrong PINs lock the screen.** Every fifth wrong PIN in a row locks it: for 5 minutes after the
+  fifth, an hour after the tenth, and a full day after every wrong PIN from the fifteenth on. The
+  screen counts down, and a reload does not reset it. The right PIN clears the count.
 
-Tap the right side for the next slide and the left side to go back, or swipe either way. Hold to
-pause, swipe down or press Escape to close, and use the arrow keys and the space bar on a keyboard.
-The pause button holds a slide for as long as you need. Slides with nothing to show, a bench that
-never scored or a league with no results yet, are left out.
+How it works: the refresh turns the PIN into a 256 bit key with PBKDF2, 600,000 rounds of SHA-256,
+and encrypts the compressed data with AES-GCM. The app does the same from the PIN you type, which
+takes a phone about half a second, and keeps the key, never the PIN, on the device. Your ESPN
+cookies were never part of the site and still are not.
 
-Every line is a template filled in from your numbers; nothing is written by a model. Points are
-your league's own scoring, checked on both of the real leagues: every week, your starters' points
-add up to your score for that week.
+What it protects against, honestly: anyone who finds the link, search engines, and anyone guessing
+on the PIN screen. The lockouts live on each device, so they cannot stop someone who downloads the
+encrypted file and tries PINs on their own computer, where nothing slows them but the 600,000
+rounds. Six digits are a million possibilities: hours of work on an ordinary laptop, minutes on a
+fast graphics card. That takes someone who sets out to break into your fantasy dashboard in
+particular. For a lock that holds against that too, put a sign-in in front of the site, such as
+Cloudflare Access.
 
-### Where the numbers come from
-
-The refresh keeps a history of the season with each league: every player on your roster in each
-finished week, whether he started, his points in your league's scoring, and when and where his game
-was played. Sleeper's finished weeks were already downloaded for the playoff odds and now keep the
-starters and points too. ESPN reads each finished week for your team alone, about a dozen small
-requests the first time each day, and keeps them on disk for a day like Sleeper's. A player's game
-is found through the opponent in the weekly box scores, so a player traded midseason is placed at
-the stadium he actually played in. Stadiums and their cities come from the same table as the
-weather.
+Still public with a PIN: the code, `leagues.config.json`, the workflow logs, which name your leagues,
+the pick history the workflow keeps on its own branch, with your starters and the app's picks each
+week, and `stamp.json`, which holds only the time of the last refresh.
 
 ## Things that will eventually break
 
@@ -711,8 +695,8 @@ this season, this week's game, how they did against this week's opponent last se
 detail, role notes, why the waiver model likes them, which outlets named them, and every story that
 mentions them.
 
-**Today** is the first screen, and it answers what you open the app to find out. At the top is the
-card that opens Wrapped. Then comes this week's matchup: your score and your opponent's, each side's projected final, how many starters each
+**Today** is the first screen, and it answers what you open the app to find out. It leads with this
+week's matchup: your score and your opponent's, each side's projected final, how many starters each
 side still has to play, and whether you are projected to win. Before kickoff the big numbers are the
 projections, and once games start they become the live score. Tap it for the head to head, both
 lineups slot against slot with points and projections for every starter, with matchup prep around
@@ -833,8 +817,10 @@ screen, behind a sheet, or in a hidden tab. Under Increase Contrast the grain an
 the title go away and the secondary text gets brighter. Glass turns solid under Reduce
 Transparency, and browsers without `backdrop-filter` get an opaque fallback.
 
-The app icon is the same rings, drawn once from the same math with a fixed seed. `web/public/favicon.svg`
-is the source, and the PNG icons are rendered from it.
+The app icon is the app in miniature: the same near-black field and glow, rings drawn once from the
+same math in the corner where they sit behind every page title, and "LD" in Bricolage Grotesque at
+its heaviest, in volt, set as outlines so it needs no font to show. `web/public/favicon.svg` is the
+source, and the PNG icons are rendered from it.
 
 Kickoff times and "updated" times are shown in your device's time zone, so they stay right when you
 travel.
@@ -873,11 +859,11 @@ news feeds with one small league on each platform. Pull requests run the tests a
 they merge.
 
 `npm run test:browser` builds the app and drives it in headless Chromium against the same mocked
-data: every tab and sheet, the NFL schedule panel and its weather, and Wrapped from the first slide
-to the share card. It needs Playwright, which it finds in the project or among your global npm
+data: every tab and sheet, the NFL schedule panel and its weather, and the PIN screen with its
+lockouts, against a dashboard sealed with a test PIN. It needs Playwright, which it finds in the project or among your global npm
 packages (`npm install -g playwright` and then `npx playwright install chromium`). Pass part of a
-file name to run one suite, `npm run test:browser -- wrapped`, and set `SHOTS` to a folder to keep a
-screenshot of every Wrapped slide and the share image.
+file name to run one suite, `npm run test:browser -- pin`, and set `SHOTS` to a folder to keep
+screenshots of the PIN screen.
 
 ## Worth building next
 

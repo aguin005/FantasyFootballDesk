@@ -111,12 +111,6 @@ test('a second run sees the first as the previous one', () => {
   assert.equal(again.status, 0, again.log)
   assert.deepEqual(again.data.changes, [], 'nothing changed between two identical runs')
   assert.equal(again.stamp.generatedAt, '2026-11-03T16:15:00.000Z')
-  // Finished weeks come from the copies on disk, on both platforms.
-  const lineups = (requests) => requests.filter((url) => url.includes('forTeamId=')).length
-  const settled = (requests) => requests.filter((url) => /\/matchups\/[1-8]$/.test(url)).length
-  assert.deepEqual([lineups(run.requests), settled(run.requests)], [8, 8])
-  assert.deepEqual([lineups(again.requests), settled(again.requests)], [0, 0])
-  assert.deepEqual(again.data.leagues.map((league) => league.history.weeks.length), [8, 8])
 })
 
 test('in the NFL playoffs the dashboard stays on the last week', () => {

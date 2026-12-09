@@ -22,7 +22,7 @@ import {
 import { addByeOptions, laterWeeks } from './lib/byes.mjs'
 import { addWeather, loadForecasts } from './lib/weather.mjs'
 import { playoffPicture } from './lib/playoffs.mjs'
-import { seasonHistory } from './lib/season.mjs'
+import { isPin, isSealed, openWithPin, seal, siteSalt } from '../web/src/lib/lock.js'
 import { lockPicks, pickReport, readHistory, recordWeek, statsId, weeksToRecord, writeHistory } from './lib/picks.mjs'
 import { buildDepth, findOpportunities, openingCandidates } from './lib/opportunity.mjs'
 import { loadGameLogs, gameLogFor, opponentHistoryFor, swingFor } from './lib/gamelog.mjs'
@@ -38,6 +38,12 @@ const STAMP = path.resolve('web/public/data/stamp.json')
 
 async function main() {
   const config = JSON.parse(await fs.readFile(path.resolve('leagues.config.json'), 'utf8'))
+
+  // The PIN that locks the published data, from the SITE_PIN secret. Without one
+  // the dashboard is published readable, the way it always was.
+  const pin = (process.env.SITE_PIN || '').trim()
+  if (pin && !isPin(pin)) throw new Error('SITE_PIN must be exactly 6 digits, with nothing else in it.')
+  const salt = pin ? await siteSalt(process.env.GITHUB_REPOSITORY || 'local') : null
   const weights = config.waiverWeights
   const waiverLimit = config.waiverLimit ?? 25
 
@@ -56,7 +62,7 @@ async function main() {
   )
 
   // Read the last run before anything overwrites it.
-  const previous = await loadPrevious(config.siteUrl)
+  const previous = await unlockPrevious(await loadPrevious(config.siteUrl), pin)
 
   const [players, trending, newsByPlayer, injuriesByPlayer, usage, logs, allowed, schedule, nextSchedule, weekly, seasonal, byeWeeks] =
     await Promise.all([
@@ -105,12 +111,6 @@ async function main() {
     fetchSocial(config.social)
   ])
   const crosswalk = buildCrosswalk(players)
-  // Finished weeks' games for the season story, each week read once for every league.
-  const pastSchedules = new Map()
-  const scheduleFor = (past) => {
-    if (!pastSchedules.has(past)) pastSchedules.set(past, loadSchedule(season, past))
-    return pastSchedules.get(past)
-  }
 
   const leagues = []
   const problems = []
@@ -215,10 +215,6 @@ async function main() {
     league.playoffs = playoffPicture(league, { week })
     delete league.season
 
-    // Every finished week, for the season story. The adapter's lineups are the input.
-    league.history = await seasonHistory(league.lineups, { scheduleFor, logs, crosswalk })
-    delete league.lineups
-
     league.waivers = rankCandidates(league.candidates, league.roster, weights, waiverLimit)
   }
 
@@ -290,7 +286,8 @@ async function main() {
   current.changes = diffRuns(previous, current)
 
   await fs.mkdir(path.dirname(OUTPUT), { recursive: true })
-  await fs.writeFile(OUTPUT, JSON.stringify(current, null, 2))
+  await fs.writeFile(OUTPUT, pin ? `${JSON.stringify(await seal(current, pin, { salt }))}\n` : JSON.stringify(current, null, 2))
+  console.log(pin ? 'Locked the published dashboard with your PIN' : 'SITE_PIN is not set, so the published dashboard is readable by anyone')
   await fs.writeFile(STAMP, `${JSON.stringify({ generatedAt: current.generatedAt })}\n`)
 
   // The workflow reads this to decide whether to queue the next run itself.
@@ -309,6 +306,25 @@ async function main() {
   if (leagues.length === 0) {
     console.error('No leagues loaded. Check leagues.config.json and your ESPN secrets.')
     process.exit(1)
+  }
+}
+
+/**
+ * The previous run, opened with the PIN when it was published locked. A run
+ * locked with another PIN, after the PIN changed, cannot be read, and What
+ * changed starts over from this run.
+ */
+async function unlockPrevious(previous, pin) {
+  if (!isSealed(previous)) return previous
+  if (!pin) {
+    console.warn('The last published run is locked and SITE_PIN is not set, so What changed starts over')
+    return null
+  }
+  try {
+    return (await openWithPin(previous, pin)).value
+  } catch {
+    console.warn('The last published run was locked with a different PIN, so What changed starts over')
+    return null
   }
 }
 
