@@ -63,19 +63,25 @@ export async function getMatchups(leagueId, week) {
  * dozen requests for answers that have not moved. Only the fields used are kept.
  */
 async function getSettledMatchups(leagueId, week) {
-  const file = path.join(CACHE_DIR, `sleeper-matchups-${leagueId}-${week}.json`)
+  // v2 keeps each roster's starters and every player's points, for the season
+  // story. A copy from before that holds neither and is read again.
+  const file = path.join(CACHE_DIR, `sleeper-matchups-v2-${leagueId}-${week}.json`)
   try {
     const stat = await fs.stat(file)
     if (Date.now() - stat.mtimeMs < ONE_DAY_MS) return JSON.parse(await fs.readFile(file, 'utf8'))
   } catch {
     // Not cached yet.
   }
-  const matchups = (await getMatchups(leagueId, week)).map(({ roster_id, matchup_id, points, custom_points }) => ({
-    roster_id,
-    matchup_id,
-    points,
-    custom_points
-  }))
+  const matchups = (await getMatchups(leagueId, week)).map(
+    ({ roster_id, matchup_id, points, custom_points, starters, players_points }) => ({
+      roster_id,
+      matchup_id,
+      points,
+      custom_points,
+      starters,
+      players_points
+    })
+  )
   if (matchups.length > 0) {
     await fs.mkdir(CACHE_DIR, { recursive: true })
     await fs.writeFile(file, JSON.stringify(matchups))
@@ -350,6 +356,7 @@ export async function loadLeague(
     matchup: findMatchup(matchups, myRoster.roster_id, week),
     lastMatchup: lastWeek ? findMatchup(lastMatchups, myRoster.roster_id, lastWeek) : null,
     results: pastResults(pastWeeks, pastMatchups),
+    lineups: pastLineups(pastWeeks, pastMatchups, myRoster.roster_id, players),
     season: seasonOutline(league, rosters, [[week, matchups], ...futureWeeks.map((next, index) => [next, futureMatchups[index]])]),
     roster,
     candidates
@@ -405,6 +412,38 @@ export function seasonOutline(league, rosters, weeks) {
     })),
     pairings
   }
+}
+
+/**
+ * Your roster in every finished week, starters and bench, each with the points
+ * Sleeper scored for them in your league. Starters come in lineup order and an
+ * empty starting spot is skipped. A week whose call failed is left out.
+ */
+export function pastLineups(weeks, perWeek, rosterId, players) {
+  const lineups = []
+  weeks.forEach((week, index) => {
+    const mine = (perWeek[index] || []).find((entry) => entry.roster_id === rosterId)
+    if (!mine?.players_points) return
+    const starting = new Set((mine.starters || []).filter((id) => id && id !== '0'))
+    const ids = [...starting, ...Object.keys(mine.players_points).filter((id) => !starting.has(id))]
+    lineups.push({
+      week,
+      players: ids.map((playerId) => {
+        const player = players[playerId] || {}
+        const points = mine.players_points[playerId]
+        return {
+          playerId,
+          espnId: player.espn_id ? String(player.espn_id) : null,
+          name: playerName(player, playerId),
+          position: player.position || '',
+          team: player.team || 'FA',
+          starter: starting.has(playerId),
+          points: typeof points === 'number' ? Number(points.toFixed(2)) : null
+        }
+      })
+    })
+  })
+  return lineups
 }
 
 /**

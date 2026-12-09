@@ -6,6 +6,8 @@ import PlayerSheet from './components/PlayerSheet.jsx'
 import { MatchupSheet } from './components/Matchup.jsx'
 import { StandingsSheet } from './components/Playoffs.jsx'
 import SchedulePanel, { ScheduleTab } from './components/SchedulePanel.jsx'
+import Wrapped from './components/Wrapped.jsx'
+import Contours from './components/Contours.jsx'
 import Icon from './components/Icon.jsx'
 import { EmptyState, Notice } from './components/ui.jsx'
 import TodayView from './views/TodayView.jsx'
@@ -23,6 +25,7 @@ import { lineupReport, onGameClock, resolvePlayer } from './lib/lineup.js'
 import { matchupReport } from './lib/matchup.js'
 import { byeReport } from './lib/byes.js'
 import { prepReport } from './lib/prep.js'
+import { wrappedStory } from './lib/wrapped.js'
 import { ageMs, longAgo, timeAgo, updatedLabel } from './lib/format.js'
 
 const TABS = {
@@ -56,6 +59,7 @@ export default function App() {
   const [matchupOpen, setMatchupOpen] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [standingsOpen, setStandingsOpen] = useState(false)
+  const [wrappedOpen, setWrappedOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [pulling, setPulling] = useState(false)
   const now = useNow()
@@ -73,6 +77,7 @@ export default function App() {
   const matchup = useMemo(() => matchupReport(league, scoredAt, now), [league, scoredAt, now])
   const byes = useMemo(() => byeReport(league, report, data?.byeWeeks, data?.week, now), [league, report, data, now])
   const prep = useMemo(() => prepReport(league, matchup, report, byes, now), [league, matchup, report, byes, now])
+  const story = useMemo(() => (league ? wrappedStory(league, data?.season) : null), [league, data?.season])
 
   const tabs = useMemo(() => {
     if (!league) return []
@@ -98,7 +103,7 @@ export default function App() {
   const pull = usePullToRefresh(() => {
     setPulling(true)
     refresh().finally(() => setPulling(false))
-  }, Boolean(data) && !sheetPlayer && !matchupOpen && !scheduleOpen && !standingsOpen)
+  }, Boolean(data) && !sheetPlayer && !matchupOpen && !scheduleOpen && !standingsOpen && !wrappedOpen)
 
   const selectTab = useCallback(
     (key) => {
@@ -127,6 +132,7 @@ export default function App() {
   const closeMatchup = useCallback(() => setMatchupOpen(false), [])
   const closeSchedule = useCallback(() => setScheduleOpen(false), [])
   const closeStandings = useCallback(() => setStandingsOpen(false), [])
+  const closeWrapped = useCallback(() => setWrappedOpen(false), [])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -137,14 +143,15 @@ export default function App() {
   // Number keys switch tabs on a keyboard, the way Command and a number does on a Mac.
   useEffect(() => {
     const onKey = (event) => {
-      if (sheetPlayer || matchupOpen || scheduleOpen || standingsOpen || event.metaKey || event.ctrlKey || event.altKey) return
+      if (sheetPlayer || matchupOpen || scheduleOpen || standingsOpen || wrappedOpen) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return
       const index = Number(event.key) - 1
       if (index >= 0 && index < tabs.length) selectTab(tabs[index].key)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [tabs, selectTab, sheetPlayer, matchupOpen, scheduleOpen, standingsOpen])
+  }, [tabs, selectTab, sheetPlayer, matchupOpen, scheduleOpen, standingsOpen, wrappedOpen])
 
   if (!data) return <Splash error={error} refreshing={refreshing} onRetry={reload} />
 
@@ -172,11 +179,23 @@ export default function App() {
   const stale = !cached && age > late
   const stopped = age > STOPPED_AFTER_MS
   const title = TABS[activeTab].label
-  const sheetOpen = Boolean(sheetPlayer) || matchupOpen || scheduleOpen || standingsOpen
+  const sheetOpen = Boolean(sheetPlayer) || matchupOpen || scheduleOpen || standingsOpen || wrappedOpen
 
   return (
     <div className="app" data-platform={league.platform}>
-      <div className="ambient" aria-hidden="true" />
+      <div className="ambient" aria-hidden="true" inert={sheetOpen}>
+        <Contours
+          className="ambient-rings"
+          values={story?.weekly.map((week) => week.points)}
+          seed={league.id}
+          colors={league.platform === 'espn' ? ['#ff4fd8', '#ff7a2f', '#ffe24a'] : ['#8b5cff', '#2fe6ff', '#d7ff3f']}
+          rings={18}
+          x={0.86}
+          y={0.12}
+          outer={1.1}
+        />
+      </div>
+      <div className="grain" aria-hidden="true" />
 
       <NavBar
         title={title}
@@ -250,6 +269,8 @@ export default function App() {
               onOpenPlayer={openPlayer}
               onOpenMatchup={() => setMatchupOpen(true)}
               onOpenStandings={() => setStandingsOpen(true)}
+              story={story}
+              onOpenWrapped={() => setWrappedOpen(true)}
               onNavigate={navigate}
             />
           )}
@@ -298,6 +319,7 @@ export default function App() {
         league={league}
         now={now}
       />
+      <Wrapped open={wrappedOpen} story={story} onClose={closeWrapped} />
 
       {toast && (
         <div key={toast.id} className="toast glass" role="status">

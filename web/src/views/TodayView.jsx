@@ -6,6 +6,7 @@ import { clockTime, formatPoints, localDayKey, shortAgo, timeAgo, signed, plural
 import { coversRoster, slotOf } from '../lib/lineup.js'
 import { MatchupCard } from '../components/Matchup.jsx'
 import { PlayoffCard } from '../components/Playoffs.jsx'
+import { WrappedCard } from '../components/Wrapped.jsx'
 import { topPickLine } from '../lib/picks.js'
 import { coverFor, coverLine } from '../lib/byes.js'
 import { isUnseen } from '../lib/seen.js'
@@ -47,6 +48,8 @@ export default function TodayView({
   onOpenPlayer,
   onOpenMatchup,
   onOpenStandings,
+  story,
+  onOpenWrapped,
   onNavigate
 }) {
   const leagueChanges = changes.filter((entry) => entry.leagueId === league.id)
@@ -57,6 +60,7 @@ export default function TodayView({
 
   return (
     <>
+      <WrappedCard story={story} onOpen={onOpenWrapped} />
       {matchup ? (
         <MatchupCard
           matchup={matchup}

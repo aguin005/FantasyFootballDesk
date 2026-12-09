@@ -83,6 +83,7 @@ const free = [
 ]
 const squads = [mine, theirs, third, fourth]
 const everyone = [...squads.flat(), ...free]
+const byId = new Map(everyone.map((p) => [p.id, p]))
 const espnId = (p) => (p.position === 'DEF' ? null : String(Number(p.id) + 10000))
 
 // The four teams' results in weeks 1 to 8, which also set their records. You beat
@@ -97,6 +98,14 @@ const totals = {
   5: [130.1, 109.4, 95.2, 104.6], 6: [99.7, 132.4, 118.3, 100.2], 7: [112.6, 98.1, 105.5, 121.7], 8: [108.4, 120.6, 114.9, 96.8]
 }
 const played = Math.min(WEEK - 1, 8)
+
+// A player's points in a finished week: his box score where he has one, and
+// otherwise a number near his projection that moves a little from week to week.
+const weekPoints = (p, week) => {
+  if (p.scores) return p.scores[week - 1] ?? 0
+  const seed = Number(String(p.id).replace(/\D/g, '') || 7)
+  return Number(((p.proj || p.season / 17) * (0.7 + ((week * 3 + seed) % 7) / 10)).toFixed(1))
+}
 const records = [1, 2, 3, 4].map((id) => {
   const record = { wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 }
   for (let week = 1; week <= played; week++) {
@@ -119,22 +128,43 @@ const BYES = { 9: ['PIT', 'TEN'], 10: ['CHI', 'TB', 'PHI', 'DEN'], 11: ['SEA', '
 const day = (week, offset) => new RealDate(RealDate.UTC(2026, 10, 5 + (week - 9) * 7 + offset)).toISOString().slice(0, 10)
 // Stadium names for the games file. The roof column is blank, as nflverse leaves
 // it before a game, except Detroit's dome. Week 10's Baltimore at Buffalo game is
-// played in London.
+// played in London, and so is Cincinnati's week 3 game, a Sunday morning there.
 const STADIUMS = { CAR: 'Bank of America Stadium', NYJ: 'MetLife Stadium', DET: 'Ford Field', MIN: 'U.S. Bank Stadium', DAL: 'AT&T Stadium' }
+// Weeks 1 to 8 have every team playing, a late afternoon window and a Sunday
+// night game. Weeks 9 to 11 keep the Thursday, Sunday and Monday shape the other
+// tests were written against.
+function weekGames(week) {
+  const playing = NFL.filter((team) => !(BYES[week] || []).includes(team))
+  const order = [...playing.slice(week), ...playing.slice(0, week)]
+  const games = []
+  for (let i = 0; i < order.length; i += 2) {
+    const [away, home] = [order[i], order[i + 1]]
+    const when =
+      i === 0 ? [day(week, 0), 'Thursday', '20:15']
+        : i === order.length - 2 ? [day(week, 4), 'Monday', '20:15']
+          : week < 9 && i === order.length - 4 ? [day(week, 3), 'Sunday', '20:20']
+            : week === 3 && i === 2 ? [day(week, 3), 'Sunday', '09:30']
+              : week < 9 && i >= 2 && i <= 8 ? [day(week, 3), 'Sunday', '16:25']
+                : [day(week, 3), 'Sunday', '13:00']
+    const venue = (week === 10 && home === 'BUF') ? 'Neutral,outdoors,LON00,Wembley Stadium'
+      : (week === 3 && i === 2) ? 'Neutral,outdoors,LON02,Tottenham Hotspur Stadium'
+        : `Home,${home === 'DET' ? 'dome' : ''},${home}00,${STADIUMS[home] || `${home} Stadium`}`
+    games.push({ away, home, when, venue, index: i })
+  }
+  return games
+}
+// nflverse's codes for the two teams whose ESPN codes differ.
+const NFLVERSE = { WSH: 'WAS', LAR: 'LA' }
+function opponentOf(team, week) {
+  const code = NFLVERSE[team] || team
+  const game = weekGames(week).find((entry) => entry.away === code || entry.home === code)
+  return game ? (game.away === code ? game.home : game.away) : null
+}
 function gamesCsv() {
   const rows = ['game_id,season,game_type,week,gameday,weekday,gametime,away_team,away_score,home_team,home_score,spread_line,total_line,espn,location,roof,stadium_id,stadium']
-  for (const week of [9, 10, 11]) {
-    const playing = NFL.filter((team) => !BYES[week].includes(team))
-    const order = [...playing.slice(week), ...playing.slice(0, week)]
-    for (let i = 0; i < order.length; i += 2) {
-      const first = i === 0
-      const last = i === order.length - 2
-      const when = first ? [day(week, 0), 'Thursday', '20:15'] : last ? [day(week, 4), 'Monday', '20:15'] : [day(week, 3), 'Sunday', '13:00']
+  for (let week = 1; week <= 11; week++) {
+    for (const { away, home, when, venue, index: i } of weekGames(week)) {
       const line = i % 4 === 0 ? `${(i % 3) - 2.5},${42.5 + (i % 5)}` : ','
-      const [away, home] = [order[i], order[i + 1]]
-      const venue = week === 10 && home === 'BUF'
-        ? 'Neutral,outdoors,LON00,Wembley Stadium'
-        : `Home,${home === 'DET' ? 'dome' : ''},${home}00,${STADIUMS[home] || `${home} Stadium`}`
       rows.push(`2026_${week}_${away}_${home},2026,REG,${week},${when[0]},${when[1]},${when[2]},${away},,${home},,${line},40${week}${i},${venue}`)
     }
   }
@@ -175,7 +205,7 @@ const playersCsv = ['gsis_id,espn_id,pfr_id,display_name,position', ...logged.ma
 const weeklyCsv = [
   'player_id,season,week,season_type,opponent_team,fantasy_points,fantasy_points_ppr,receptions,position,targets,carries,target_share',
   ...logged.flatMap((p) =>
-    p.scores.map((score, i) => (score > 0 ? `00-${p.id},2026,${i + 1},REG,NYJ,${score},${score},0,${p.position},4,6,0.12` : null)).filter(Boolean)
+    p.scores.map((score, i) => (score > 0 ? `00-${p.id},2026,${i + 1},REG,${opponentOf(p.team, i + 1) || 'NYJ'},${score},${score},0,${p.position},4,6,0.12` : null)).filter(Boolean)
   )
 ].join('\n')
 
@@ -237,7 +267,7 @@ const matchups = (week) => {
       points: done ? totals[week][id - 1] : 0,
       starters: rosters[id - 1].starters,
       players: rosters[id - 1].players,
-      players_points: {}
+      players_points: done ? Object.fromEntries(rosters[id - 1].players.map((pid) => [pid, weekPoints(byId.get(pid), week)])) : {}
     }))
   )
 }
@@ -273,6 +303,27 @@ const espnTeams = squads.map((squad, index) => ({
   record: { overall: { ...records[index], ties: 0 } },
   roster: { entries: squad.map((p, slot) => ({ lineupSlotId: SLOT_ID[LINEUP[slot] || 'BE'], playerPoolEntry: { player: espnPlayer(p) } })) }
 }))
+// One team's roster in a finished week, as ESPN answers forTeamId with a scoring
+// period: every player's points for that week in his stats and on the entry.
+const espnLineup = (url) => {
+  const query = new URL(url).searchParams
+  const team = Number(query.get('forTeamId'))
+  const week = Number(query.get('scoringPeriodId'))
+  return {
+    teams: [{
+      id: team,
+      roster: {
+        entries: squads[team - 1].map((p, slot) => ({
+          lineupSlotId: SLOT_ID[LINEUP[slot] || 'BE'],
+          playerPoolEntry: {
+            appliedStatTotal: weekPoints(p, week),
+            player: { ...espnPlayer(p), stats: [{ statSourceId: 0, scoringPeriodId: week, appliedTotal: weekPoints(p, week) }] }
+          }
+        }))
+      }
+    }]
+  }
+}
 const espnLeague = {
   settings: {
     name: 'Los Hermanos Klub',
@@ -332,6 +383,7 @@ const routes = [
   ['/stats/nfl/', []],
   ['view=kona_player_info', espnFree],
   ['view=mMatchupScore', espnSchedule],
+  ['forTeamId=', espnLineup],
   ['leagues/123', espnLeague],
   ['nfldata/master/data/games.csv', gamesCsv(), 'text'],
   ['api.open-meteo.com/v1/forecast', forecast],

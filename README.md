@@ -155,6 +155,7 @@ scripts/
   lib/byes.mjs           bye weeks, next weeks' projections, and free agents for each bye week
   lib/playoffs.mjs       plays out the rest of the season for every team's playoff odds
   lib/weather.mjs        stadiums and roofs, and the Open-Meteo forecast for each outdoor game
+  lib/season.mjs         the season history: every finished week's lineup, points, kickoffs and stadiums
   lib/injury.mjs         one injury vocabulary for every source
   lib/http.mjs           fetch with retries
   check-feeds.mjs        npm run feeds, which feeds answer and which columns can be read
@@ -173,12 +174,18 @@ web/src/
   lib/seen.js            which changes you have not seen yet, remembered on the device
   lib/playoffs.js        wording for the playoff race
   lib/weather.js         game weather in words, and when it is strong enough to matter
+  lib/wrapped.js         the Wrapped story: points, top players, twin, the movie, and the rest
+  lib/contours.js        the contour rings and the globe, plain math shared by the screen and the share image
+  lib/shareCard.js       the Wrapped card as an image, and handing it to the share sheet
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
   components/Weather.jsx         one game's weather on one line
-  styles.css             the design system, including the Liquid Glass material
+  components/Wrapped.jsx         the Wrapped slides, the trading cards, and the card on Today
+  components/Contours.jsx        animated contour rings, and the globe
+  styles.css             the design system: Contour's tokens, the glass, and every component
 web/public/sw.js         offline support for the installed app
 test/                    npm test: unit tests, and the whole refresh against a mocked network
+test/browser/            npm run test:browser: the built app in headless Chromium
 .github/workflows/       the scheduled job
 ```
 
@@ -476,6 +483,64 @@ says a stadium is a fixed dome or open air, so a team moving into a new stadium 
 the schedule. nflverse leaves the roof blank for a retractable roof until the game is played,
 which is why the table holds those.
 
+## Wrapped
+
+Your season, told as a run of full screen slides, the way the music apps sum up a year. A card at
+the top of Today opens it for the league you are looking at, and it grows each week as the season
+goes on.
+
+1. **The title.** The year, huge, wrapped in rings drawn from your weekly scores.
+2. **Your opening drive.** The first points of your season: in week 1, the starter whose game
+   kicked off first and actually scored.
+3. **Points.** Your season total counting up, your average, how many managers you outscored, your
+   best week, and every week as a bar.
+4. **Your top players.** The five who scored the most for you, counting only the weeks you started
+   them.
+5. **Your top games.** The five biggest single games your starters had, with the week and the
+   opponent.
+6. **Your trading cards.** A card for each of your top five: gold foil for your best, holographic
+   for the next two, chrome for the rest, with a foil that catches the light under your finger. Tap
+   one to flip it for its stats: starts, average, best game, games of 20 or more, steady weeks of 10
+   or more, and its share of your points.
+7. **When you scored.** Your points by kickoff window, from Thursday through Monday night, read on
+   the Eastern clock the league schedules by.
+8. **Your home field.** The stadium where your starters scored the most, on a globe turned to it,
+   with how many points came from there and who scored them.
+9. **The one that got away.** The biggest game a player had on your bench, and how many points sat
+   there all season.
+10. **Your fantasy twin.** The manager whose season moved most like yours: as close as possible
+    week by week, and in step, both above your own averages or both below, as often as possible.
+    It says how often you were in step, both averages, and how your games against each other went.
+11. **Your season, the movie.** The kind of movie your season was, on a poster starring your top
+    player: The Blockbuster (most points and a winning record), The Comeback (one win or none in
+    the first four weeks, winning at least 60% since), The Heartbreaker (at least three places
+    higher in points than in the standings), The Heist (the other way around), The Thriller (a
+    third of your games or more decided by under 10 points), or, when none of those fits, The
+    Rollercoaster or The Slow Burn, depending on whether your weeks swung more or less than the
+    league's typical team.
+12. **Your card.** A summary to share: Share hands a story-sized image to the phone's share sheet,
+    or saves it where the browser cannot share files.
+
+Tap the right side for the next slide and the left side to go back, or swipe either way. Hold to
+pause, swipe down or press Escape to close, and use the arrow keys and the space bar on a keyboard.
+The pause button holds a slide for as long as you need. Slides with nothing to show, a bench that
+never scored or a league with no results yet, are left out.
+
+Every line is a template filled in from your numbers; nothing is written by a model. Points are
+your league's own scoring, checked on both of the real leagues: every week, your starters' points
+add up to your score for that week.
+
+### Where the numbers come from
+
+The refresh keeps a history of the season with each league: every player on your roster in each
+finished week, whether he started, his points in your league's scoring, and when and where his game
+was played. Sleeper's finished weeks were already downloaded for the playoff odds and now keep the
+starters and points too. ESPN reads each finished week for your team alone, about a dozen small
+requests the first time each day, and keeps them on disk for a day like Sleeper's. A player's game
+is found through the opponent in the weekly box scores, so a player traded midseason is placed at
+the stadium he actually played in. Stadiums and their cities come from the same table as the
+weather.
+
 ## Things that will eventually break
 
 - **ESPN cookies expire.** Roughly once a year, or immediately if you change your password or log
@@ -646,8 +711,8 @@ this season, this week's game, how they did against this week's opponent last se
 detail, role notes, why the waiver model likes them, which outlets named them, and every story that
 mentions them.
 
-**Today** is the first screen, and it answers what you open the app to find out. It leads with this
-week's matchup: your score and your opponent's, each side's projected final, how many starters each
+**Today** is the first screen, and it answers what you open the app to find out. At the top is the
+card that opens Wrapped. Then comes this week's matchup: your score and your opponent's, each side's projected final, how many starters each
 side still has to play, and whether you are projected to win. Before kickoff the big numbers are the
 projections, and once games start they become the live score. Tap it for the head to head, both
 lineups slot against slot with points and projections for every starter, with matchup prep around
@@ -728,8 +793,8 @@ it toward the middle. Drag the panel back to the right, tap outside it, or press
   way, in their games and on bye, so a bye three weeks out is easy to spot. The panel opens on
   this week every time.
 
-Logos come from ESPN's CDN, with the version ESPN draws for dark backgrounds in dark mode, so the
-Raiders' black shield stays visible. A logo that fails to load falls back to the standard version,
+Logos come from ESPN's CDN, in the version ESPN draws for dark backgrounds, so the Raiders' black
+shield stays visible on the app's dark field. A logo that fails to load falls back to the standard version,
 then to the team's abbreviation.
 
 The schedule is nflverse's `games.csv`, which the refresh already reads for kickoff times and
@@ -739,30 +804,37 @@ hour now.
 
 ## Design
 
-The dashboard follows Apple's platform conventions so it feels at home on an iPhone: the system
-font, iOS system colors, grouped inset lists, a large title that collapses into the nav bar as you
-scroll, and sheets you can drag down to dismiss. It follows the device's light or dark appearance,
-and on an iPad or a desktop the tab bar turns into a sidebar.
+The look is called Contour. It borrows from topographic maps: rings of rippling contour lines sit
+behind heavy display type on a near-black field, in neon that glows against the dark. The rings are
+your own season. Their waves come from your weekly scores, so a steady team draws calm, round rings
+and a boom or bust one draws rings that pinch and bulge, and they ripple slowly while you look.
 
-Everything that floats above the content uses Liquid Glass, Apple's material from iOS 26: the tab
-bar, the nav buttons, the player and matchup sheets, and the trade summary. On the web it is built from three
-layers. A translucent tint with a heavy backdrop blur and saturation boost is the body, a gradient
-rim that is brighter where light would catch the edges gives it thickness, and a soft sheen across
-the top reads as a curved surface. The tab bar's selection lens slides between tabs on a spring,
-which is the material's signature motion.
+- **Dark, always.** The app no longer follows the device's light or dark appearance. Near black is
+  the base, with cards a step lighter and a faint top light on each.
+- **Neon for meaning.** Volt marks what you can tap and what is selected, mint is good news, red is
+  bad, orange is a warning, and each position has its own color. Long text stays off-white.
+- **Big, bold type.** Titles and numbers are set in Bricolage Grotesque at its heaviest, bundled
+  with the app so it works offline. Running text stays in the system face, which is still the
+  easiest read at small sizes.
+- **A little texture.** A fine film grain sits over the whole screen, so the dark never reads as a
+  flat screen.
+- **Glass where it floats.** The tab bar, nav buttons, sheets and the trade summary are dark glass
+  with a hairline rim, and the tab bar's volt lens slides between tabs on a spring.
 
-Motion is springy throughout. The tab and segmented control lenses glide a little past the tab you
-picked and settle back, buttons and chips squish when pressed and spring back past full size, and
-sheets, toasts, new views, trade checkmarks and the score and progress bars all overshoot slightly
-before they settle. The curves are sampled from a real damped spring and written as CSS `linear()`
-easings in `styles.css`. `--spring` overshoots about 16%, and `--spring-soft` about 4% for large
-surfaces like sheets. Browsers without `linear()` get a curve that overshoots once. Sheets close on
-a plain ease, since they have nothing to settle into on the way out.
+Motion is springy throughout. The lenses glide a little past the tab you picked and settle back,
+buttons and chips squish when pressed and spring back past full size, and sheets, toasts, new views,
+trade checkmarks and the bars all overshoot slightly before they settle. The curves are sampled from
+a real damped spring and written as CSS `linear()` easings in `styles.css`. `--spring` overshoots
+about 16%, and `--spring-soft` about 4% for large surfaces like sheets. Browsers without `linear()`
+get a curve that overshoots once.
 
-Glass is kept to the navigation layer on purpose, the way Apple uses it. Content sits on solid cards
-because text on glass is harder to read. The glass turns solid under Reduce Transparency, motion
-stops under Reduce Motion, borders strengthen under Increase Contrast, and browsers without
-`backdrop-filter` get an opaque fallback.
+The rings draw once and hold still under Reduce Motion, and they also pause while they are off
+screen, behind a sheet, or in a hidden tab. Under Increase Contrast the grain and the rings behind
+the title go away and the secondary text gets brighter. Glass turns solid under Reduce
+Transparency, and browsers without `backdrop-filter` get an opaque fallback.
+
+The app icon is the same rings, drawn once from the same math with a fixed seed. `web/public/favicon.svg`
+is the source, and the PNG icons are rendered from it.
 
 Kickoff times and "updated" times are shown in your device's time zone, so they stay right when you
 travel.
@@ -796,8 +868,16 @@ measurement, and the dashboard words it as touches rather than routes so it does
 
 `npm test` runs in a few seconds with nothing to install beyond the project itself and no network.
 Besides unit tests for the logic, it runs the real refresh end to end against
-`test/helpers/mock-network.mjs`, which stands in for Sleeper, ESPN, nflverse and the news feeds with
-one small league on each platform. Pull requests run the tests and a build before they merge.
+`test/helpers/mock-network.mjs`, which stands in for Sleeper, ESPN, nflverse, Open-Meteo and the
+news feeds with one small league on each platform. Pull requests run the tests and a build before
+they merge.
+
+`npm run test:browser` builds the app and drives it in headless Chromium against the same mocked
+data: every tab and sheet, the NFL schedule panel and its weather, and Wrapped from the first slide
+to the share card. It needs Playwright, which it finds in the project or among your global npm
+packages (`npm install -g playwright` and then `npx playwright install chromium`). Pass part of a
+file name to run one suite, `npm run test:browser -- wrapped`, and set `SHOTS` to a folder to keep a
+screenshot of every Wrapped slide and the share image.
 
 ## Worth building next
 
