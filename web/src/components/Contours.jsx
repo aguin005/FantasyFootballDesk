@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { blend, globeLines, radii, ringPath, waves } from '../lib/contours.js'
+import { blend, radii, ringPath, waves } from '../lib/contours.js'
 
 // Redrawing every other frame keeps the ripple smooth at a fraction of the work.
 const FRAME_STEP = 2
@@ -88,33 +88,6 @@ export default function Contours({
           vectorEffect="non-scaling-stroke"
         />
       ))}
-    </svg>
-  )
-}
-
-/**
- * A wireframe globe turned to a place, with rings rippling out from a pin
- * there. Used for the stadium where your season was won.
- */
-export function Globe({ lat, lon, colors = ['#3dffa8', '#2fe6ff'], className }) {
-  const { lines, pin, radius, center } = useMemo(() => globeLines(lat, lon), [lat, lon])
-  return (
-    <svg className={['globe', className].filter(Boolean).join(' ')} viewBox="0 0 300 300" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="globe-fill" cx="40%" cy="35%" r="75%">
-          <stop offset="0%" stopColor={colors[1]} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={colors[0]} stopOpacity="0.02" />
-        </radialGradient>
-      </defs>
-      <circle cx={center} cy={center} r={radius} fill="url(#globe-fill)" stroke={colors[1]} strokeOpacity="0.8" strokeWidth="1.2" />
-      {lines.map((d, index) => (
-        <path key={index} d={d} fill="none" stroke={colors[0]} strokeOpacity="0.5" strokeWidth="0.8" />
-      ))}
-      {[0, 1, 2].map((ring) => (
-        <circle key={ring} className="globe-ripple" style={{ animationDelay: `${ring * 0.9}s` }} cx={pin.x} cy={pin.y} r="10" fill="none" stroke={colors[1]} strokeWidth="1.5" />
-      ))}
-      <circle cx={pin.x} cy={pin.y} r="5.5" fill={colors[1]} />
-      <circle cx={pin.x} cy={pin.y} r="2" fill="#07060b" />
     </svg>
   )
 }

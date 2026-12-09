@@ -70,6 +70,8 @@ jobs:
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
+          # Locks the published data with your 6 digit PIN. See "PIN lock" in the README.
+          SITE_PIN: ${{ secrets.SITE_PIN }}
         run: npm run refresh
 
       - run: npm run build

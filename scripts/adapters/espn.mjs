@@ -1,11 +1,7 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
 import { getJSON, AuthError } from '../lib/http.mjs'
 import { normalizeInjury } from '../lib/injury.mjs'
 
 const BASE = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons'
-const CACHE_DIR = path.resolve('.cache')
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 // ESPN speaks in numeric ids for almost everything.
 const POSITIONS = { 1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'DEF' }
@@ -169,48 +165,6 @@ export async function getStarters(season, leagueId, teamId, week) {
   }
 }
 
-/**
- * Your whole roster in a finished week, starters and bench, each with what they
- * scored for you. forTeamId keeps the answer to your own team, and the week is
- * kept on disk for a day: a finished week only changes with a stat correction,
- * and the season story reads every one of them on each run. Null when the week
- * could not be read, which leaves it out rather than recording an empty lineup.
- */
-export async function getLineup(season, leagueId, teamId, week) {
-  const file = path.join(CACHE_DIR, `espn-lineup-${leagueId}-${teamId}-${week}.json`)
-  try {
-    const stat = await fs.stat(file)
-    if (Date.now() - stat.mtimeMs < ONE_DAY_MS) return JSON.parse(await fs.readFile(file, 'utf8'))
-  } catch {
-    // Not cached yet.
-  }
-  try {
-    const data = await getJSON(leagueUrl(season, leagueId, `view=mRoster&forTeamId=${teamId}&scoringPeriodId=${week}`), {
-      headers: cookieHeader(),
-      label: `ESPN week ${week} lineup ${leagueId}`,
-      authenticated: true
-    })
-    const team = data.teams?.find((entry) => entry.id === Number(teamId))
-    if (!team?.roster?.entries?.length) return null
-    const lineup = team.roster.entries
-      .map((entry) => {
-        const player = rosterPlayer(entry, week)
-        // The week's total sits on the entry too, for a player whose stats list
-        // leaves the week out.
-        const applied = entry.playerPoolEntry?.appliedStatTotal
-        const points = player.points ?? (Number.isFinite(applied) ? Number(applied.toFixed(2)) : null)
-        return { playerId: player.playerId, espnId: player.espnId, name: player.name, position: player.position, team: player.team, starter: player.starter, points }
-      })
-      .filter((player) => player.position)
-    await fs.mkdir(CACHE_DIR, { recursive: true })
-    await fs.writeFile(file, JSON.stringify(lineup))
-    return lineup
-  } catch (error) {
-    console.warn(`ESPN week ${week} lineup unavailable for ${leagueId}: ${error.message}`)
-    return null
-  }
-}
-
 export async function loadLeague(config, season, week, options = {}) {
   const { leagueId, teamId, label } = config
   const [league, freeAgentData, defenseData, matchupData] = await Promise.all([
@@ -225,13 +179,6 @@ export async function loadLeague(config, season, week, options = {}) {
     }),
     getMatchups(season, leagueId, week)
   ])
-
-  // Every finished week's lineup, one week at a time to go easy on ESPN.
-  const lineups = []
-  for (let past = 1; options.lastWeek >= 1 && past <= options.lastWeek; past++) {
-    const players = await getLineup(season, leagueId, teamId, past)
-    if (players) lineups.push({ week: past, players })
-  }
 
   const team = league.teams?.find((entry) => entry.id === Number(teamId))
   if (!team) {
@@ -297,7 +244,6 @@ export async function loadLeague(config, season, week, options = {}) {
     lastMatchup: lastMatchupFor(matchupData?.schedule, team.id, league.settings, week, options.lastWeek),
     results: pastResults(matchupData?.schedule, league.settings, week),
     season: seasonOutline(league, matchupData?.schedule, week),
-    lineups,
     roster,
     candidates
   }

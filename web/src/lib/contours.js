@@ -7,8 +7,8 @@
  * phase over time makes the rings ripple. Inner rings are drawn tighter and
  * outer rings looser, which is what makes a stack of rings read as terrain.
  *
- * Everything here is plain math with no browser code, so the share image and the
- * screen draw the same shapes.
+ * Everything here is plain math with no browser code, so the app icon is drawn
+ * from the same shapes as the screen.
  */
 
 /** A small repeatable random number generator, mulberry32, seeded from a string. */
@@ -103,49 +103,4 @@ export function blend(colors, share) {
 function hex(color) {
   const value = color.replace('#', '')
   return [0, 2, 4].map((start) => parseInt(value.slice(start, start + 2), 16))
-}
-
-/**
- * An orthographic globe: the lines of latitude and longitude seen from above a
- * point, as path data clipped to the near side. The view looks down from a
- * little north of the point, so the pin sits just below the middle.
- */
-export function globeLines(lat, lon, { size = 300, step = 15, tilt = 18 } = {}) {
-  const radius = size / 2 - 2
-  const center = size / 2
-  const toRad = Math.PI / 180
-  const viewLat = Math.max(-70, Math.min(70, lat + tilt)) * toRad
-  const viewLon = lon * toRad
-  const project = (pointLat, pointLon) => {
-    const phi = pointLat * toRad
-    const lambda = pointLon * toRad - viewLon
-    const cosc = Math.sin(viewLat) * Math.sin(phi) + Math.cos(viewLat) * Math.cos(phi) * Math.cos(lambda)
-    return {
-      x: center + radius * Math.cos(phi) * Math.sin(lambda),
-      y: center - radius * (Math.cos(viewLat) * Math.sin(phi) - Math.sin(viewLat) * Math.cos(phi) * Math.cos(lambda)),
-      visible: cosc > 0
-    }
-  }
-  const trace = (pointsOf) => {
-    let d = ''
-    let drawing = false
-    for (const point of pointsOf) {
-      if (!point.visible) {
-        drawing = false
-        continue
-      }
-      d += `${drawing ? 'L' : 'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`
-      drawing = true
-    }
-    return d
-  }
-  const lines = []
-  for (let parallel = -75; parallel <= 75; parallel += step) {
-    lines.push(trace(Array.from({ length: 181 }, (_, i) => project(parallel, -180 + i * 2))))
-  }
-  for (let meridian = -180; meridian < 180; meridian += step) {
-    lines.push(trace(Array.from({ length: 91 }, (_, i) => project(-90 + i * 2, meridian))))
-  }
-  const pin = project(lat, lon)
-  return { lines: lines.filter(Boolean), pin, radius, center }
 }
