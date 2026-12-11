@@ -372,6 +372,47 @@
             "reason": "Projected 6.5 points, 0.7 below your worst DEF at 7.2",
             "lockedAt": "2026-12-03T13:36:17.303Z"
           }
+        ],
+        "14": [
+          {
+            "playerId": "CAR",
+            "statsId": "CAR",
+            "espnId": null,
+            "sleeperId": "CAR",
+            "name": "Carolina Panthers",
+            "position": "DEF",
+            "team": "CAR",
+            "score": 94,
+            "projected": 7.9,
+            "reason": "Projected 7.9 points, 2.8 above your worst DEF at 5.1",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
+          },
+          {
+            "playerId": "BAL",
+            "statsId": "BAL",
+            "espnId": null,
+            "sleeperId": "BAL",
+            "name": "Baltimore Ravens",
+            "position": "DEF",
+            "team": "BAL",
+            "score": 93,
+            "projected": 7.8,
+            "reason": "Projected 7.8 points, 2.7 above your worst DEF at 5.1",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
+          },
+          {
+            "playerId": "12520",
+            "statsId": "12520",
+            "espnId": "4431353",
+            "sleeperId": "12520",
+            "name": "Xavier Restrepo",
+            "position": "WR",
+            "team": "TEN",
+            "score": 87,
+            "projected": 7.6,
+            "reason": "Moves into TEN's top three receivers with Wan'Dale Robinson on IR and Chimere Dike on IR",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
+          }
         ]
       },
       "weeks": {
@@ -1495,6 +1536,47 @@
             "projected": 6.9,
             "reason": "Moves into ARI's top three receivers with Michael Wilson on IR and Kendrick Bourne on IR",
             "lockedAt": "2026-12-03T13:36:17.303Z"
+          }
+        ],
+        "14": [
+          {
+            "playerId": "4432762",
+            "statsId": "12524",
+            "espnId": "4432762",
+            "sleeperId": "12524",
+            "name": "Shedeur Sanders",
+            "position": "QB",
+            "team": "CLE",
+            "score": 91,
+            "projected": 16.5,
+            "reason": "Starts at QB for CLE with Deshaun Watson on IR",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
+          },
+          {
+            "playerId": "4837248",
+            "statsId": "13269",
+            "espnId": "4837248",
+            "sleeperId": "13269",
+            "name": "Fernando Mendoza",
+            "position": "QB",
+            "team": "LV",
+            "score": 87,
+            "projected": 18,
+            "reason": "Projected 18 points, 1.3 below your worst QB at 19.3",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
+          },
+          {
+            "playerId": "2573401",
+            "statsId": "3271",
+            "espnId": "2573401",
+            "sleeperId": "3271",
+            "name": "Tyler Higbee",
+            "position": "TE",
+            "team": "LAR",
+            "score": 85,
+            "projected": 6.9,
+            "reason": "Next up at TE for LAR with Terrance Ferguson on IR",
+            "lockedAt": "2026-12-10T11:32:08.632Z"
           }
         ]
       },
