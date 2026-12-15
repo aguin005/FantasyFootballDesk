@@ -1164,6 +1164,102 @@
             "LV",
             "NYJ"
           ]
+        },
+        "14": {
+          "points": {
+            "1166": 6.54,
+            "2505": 0,
+            "3214": 7.3,
+            "3271": 6.7,
+            "4147": 3.1,
+            "5947": 23.8,
+            "7812": 0,
+            "9500": 3.7,
+            "9757": 0,
+            "11563": 18.16,
+            "11608": 0,
+            "11610": 0,
+            "11637": 2.5,
+            "12496": 0,
+            "12520": 5.9,
+            "12540": 0,
+            "13150": 2.2,
+            "NO": -2,
+            "NYG": -2,
+            "CLE": 7,
+            "GB": 1,
+            "WAS": 4,
+            "JAX": 10,
+            "DET": 4,
+            "CAR": 4,
+            "BAL": 10
+          },
+          "starters": [
+            {
+              "statsId": "4984",
+              "name": "Josh Allen",
+              "position": "QB",
+              "points": 36.14
+            },
+            {
+              "statsId": "8138",
+              "name": "James Cook III",
+              "position": "RB",
+              "points": 26.7
+            },
+            {
+              "statsId": "13345",
+              "name": "Jonah Coleman",
+              "position": "RB",
+              "points": 10.9
+            },
+            {
+              "statsId": "5872",
+              "name": "Deebo Samuel Sr.",
+              "position": "WR",
+              "points": 14.2
+            },
+            {
+              "statsId": "8167",
+              "name": "Christian Watson",
+              "position": "WR",
+              "points": 16.8
+            },
+            {
+              "statsId": "1466",
+              "name": "Travis Kelce",
+              "position": "TE",
+              "points": 23
+            },
+            {
+              "statsId": "9753",
+              "name": "Zach Charbonnet",
+              "position": "RB",
+              "points": 16.9
+            },
+            {
+              "statsId": "4217",
+              "name": "George Kittle",
+              "position": "TE",
+              "points": 11
+            },
+            {
+              "statsId": "12185",
+              "name": "Spencer Shrader",
+              "position": "K",
+              "points": 7
+            },
+            {
+              "statsId": "PIT",
+              "name": "Pittsburgh Steelers",
+              "position": "DEF",
+              "points": 5
+            }
+          ],
+          "byes": [
+            "ARI",
+            "DAL"
+          ]
         }
       }
     },
@@ -2277,6 +2373,95 @@
             "IND",
             "LV",
             "NYJ"
+          ]
+        },
+        "14": {
+          "points": {
+            "2505": 0,
+            "3271": 6.7,
+            "4993": 5.9,
+            "5995": 12.9,
+            "7562": 7.8,
+            "7567": 0,
+            "7812": 0,
+            "8129": 0,
+            "8135": 0,
+            "9480": 0,
+            "9757": 0,
+            "10235": 0,
+            "11256": 0,
+            "11292": 4.82,
+            "11565": 13.14,
+            "11603": 2,
+            "11834": 6.1,
+            "12469": 16.1,
+            "12496": 0,
+            "12499": 7.9,
+            "12524": 15.7,
+            "12540": 0,
+            "13150": 2.2,
+            "13269": 10.34,
+            "13968": 9
+          },
+          "starters": [
+            {
+              "statsId": "8138",
+              "name": "James Cook III",
+              "position": "RB",
+              "points": 26.7
+            },
+            {
+              "statsId": "6794",
+              "name": "Justin Jefferson",
+              "position": "WR",
+              "points": 15.3
+            },
+            {
+              "statsId": "8112",
+              "name": "Drake London",
+              "position": "WR",
+              "points": 26.6
+            },
+            {
+              "statsId": "4984",
+              "name": "Josh Allen",
+              "position": "QB",
+              "points": 36.14
+            },
+            {
+              "statsId": "12534",
+              "name": "Kyle Monangai",
+              "position": "RB",
+              "points": 16.2
+            },
+            {
+              "statsId": "HOU",
+              "name": "Texans D/ST",
+              "position": "DEF",
+              "points": 5
+            },
+            {
+              "statsId": "12533",
+              "name": "Jacory Croskey-Merritt",
+              "position": "RB",
+              "points": 14.4
+            },
+            {
+              "statsId": "7553",
+              "name": "Kyle Pitts Sr.",
+              "position": "TE",
+              "points": 6.8
+            },
+            {
+              "statsId": "5119",
+              "name": "Jason Sanders",
+              "position": "K",
+              "points": 18
+            }
+          ],
+          "byes": [
+            "ARI",
+            "DAL"
           ]
         }
       }
