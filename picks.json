@@ -413,6 +413,47 @@
             "reason": "Moves into TEN's top three receivers with Wan'Dale Robinson on IR and Chimere Dike on IR",
             "lockedAt": "2026-12-10T11:32:08.632Z"
           }
+        ],
+        "15": [
+          {
+            "playerId": "WAS",
+            "statsId": "WAS",
+            "espnId": null,
+            "sleeperId": "WAS",
+            "name": "Washington Commanders",
+            "position": "DEF",
+            "team": "WAS",
+            "score": 96,
+            "projected": 8.2,
+            "reason": "Projected 8.2 points, 1.5 above your worst DEF at 6.7",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
+          },
+          {
+            "playerId": "NYJ",
+            "statsId": "NYJ",
+            "espnId": null,
+            "sleeperId": "NYJ",
+            "name": "New York Jets",
+            "position": "DEF",
+            "team": "NYJ",
+            "score": 92,
+            "projected": 8.1,
+            "reason": "Projected 8.1 points, 1.4 above your worst DEF at 6.7",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
+          },
+          {
+            "playerId": "7694",
+            "statsId": "7694",
+            "espnId": "4372780",
+            "sleeperId": "7694",
+            "name": "Tommy Tremble",
+            "position": "TE",
+            "team": "CAR",
+            "score": 90,
+            "projected": 10.5,
+            "reason": "Next up at TE for CAR with Darren Waller doubtful",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
+          }
         ]
       },
       "weeks": {
@@ -1673,6 +1714,47 @@
             "projected": 6.9,
             "reason": "Next up at TE for LAR with Terrance Ferguson on IR",
             "lockedAt": "2026-12-10T11:32:08.632Z"
+          }
+        ],
+        "15": [
+          {
+            "playerId": "4372780",
+            "statsId": "7694",
+            "espnId": "4372780",
+            "sleeperId": "7694",
+            "name": "Tommy Tremble",
+            "position": "TE",
+            "team": "CAR",
+            "score": 89,
+            "projected": 9,
+            "reason": "Next up at TE for CAR with Darren Waller doubtful",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
+          },
+          {
+            "playerId": "4601080",
+            "statsId": "12472",
+            "espnId": "4601080",
+            "sleeperId": "12472",
+            "name": "Raheim Sanders",
+            "position": "RB",
+            "team": "CLE",
+            "score": 88,
+            "projected": 12.5,
+            "reason": "Projected 12.5 points, 3.5 above your worst RB at 9.0",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
+          },
+          {
+            "playerId": "3054212",
+            "statsId": "4144",
+            "espnId": "3054212",
+            "sleeperId": "4144",
+            "name": "Jonnu Smith",
+            "position": "TE",
+            "team": "GB",
+            "score": 85,
+            "projected": 7,
+            "reason": "Next up at TE for GB with Tucker Kraft on IR",
+            "lockedAt": "2026-12-18T01:08:59.148Z"
           }
         ]
       },
