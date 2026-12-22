@@ -1301,6 +1301,101 @@
             "ARI",
             "DAL"
           ]
+        },
+        "15": {
+          "points": {
+            "1166": 20.78,
+            "2505": 0,
+            "3214": 15,
+            "3271": 1.4,
+            "4147": 3.6,
+            "5947": 0,
+            "7694": 17,
+            "7812": 4.2,
+            "9500": 1.6,
+            "9757": 0,
+            "11563": 23.04,
+            "11608": 0,
+            "11610": 0,
+            "11637": 11.3,
+            "12496": 1.6,
+            "12520": 14.6,
+            "12540": 0,
+            "13150": 0,
+            "NO": 15,
+            "NYG": 13,
+            "CLE": 3,
+            "GB": 8,
+            "WAS": 13,
+            "JAX": 13,
+            "DET": 17,
+            "CAR": 4,
+            "BAL": 10,
+            "NYJ": 11
+          },
+          "starters": [
+            {
+              "statsId": "4984",
+              "name": "Josh Allen",
+              "position": "QB",
+              "points": 33.54
+            },
+            {
+              "statsId": "8138",
+              "name": "James Cook III",
+              "position": "RB",
+              "points": 11.5
+            },
+            {
+              "statsId": "13345",
+              "name": "Jonah Coleman",
+              "position": "RB",
+              "points": 18.2
+            },
+            {
+              "statsId": "9487",
+              "name": "Parker Washington",
+              "position": "WR",
+              "points": 8.3
+            },
+            {
+              "statsId": "8167",
+              "name": "Christian Watson",
+              "position": "WR",
+              "points": 17.6
+            },
+            {
+              "statsId": "1466",
+              "name": "Travis Kelce",
+              "position": "TE",
+              "points": 11.2
+            },
+            {
+              "statsId": "9753",
+              "name": "Zach Charbonnet",
+              "position": "RB",
+              "points": 7.7
+            },
+            {
+              "statsId": "4217",
+              "name": "George Kittle",
+              "position": "TE",
+              "points": 13.8
+            },
+            {
+              "statsId": "5119",
+              "name": "Jason Sanders",
+              "position": "K",
+              "points": 9
+            },
+            {
+              "statsId": "PIT",
+              "name": "Pittsburgh Steelers",
+              "position": "DEF",
+              "points": 9
+            }
+          ],
+          "byes": []
         }
       }
     },
@@ -2545,6 +2640,40 @@
             "ARI",
             "DAL"
           ]
+        },
+        "15": {
+          "points": {
+            "2505": 0,
+            "3271": 1.4,
+            "4144": 3.3,
+            "4993": 0,
+            "5995": 13,
+            "7562": 0,
+            "7567": 0,
+            "7694": 17,
+            "7812": 4.2,
+            "8129": 0,
+            "8135": 13.4,
+            "9480": 4,
+            "9757": 0,
+            "10235": 0,
+            "11256": 0,
+            "11292": 16.4,
+            "11565": 8.52,
+            "11603": 8,
+            "11834": 0,
+            "12469": 8.2,
+            "12472": 12.2,
+            "12496": 1.6,
+            "12499": 19,
+            "12524": 6.52,
+            "12540": 0,
+            "13150": 0,
+            "13269": 28.96,
+            "13968": 2
+          },
+          "starters": [],
+          "byes": []
         }
       }
     }
