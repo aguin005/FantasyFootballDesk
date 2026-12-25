@@ -19,9 +19,10 @@ self.addEventListener('install', () => self.skipWaiting())
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
+    // Other apps share this address and its caches, so only clear our own.
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('league-desk-') && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   )
 })
