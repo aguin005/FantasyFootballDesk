@@ -5,6 +5,8 @@ const DATA_URL = `${import.meta.env.BASE_URL}data/dashboard.json`
 const STAMP_URL = `${import.meta.env.BASE_URL}data/stamp.json`
 // The key made from your PIN, kept on this device once you have entered it.
 const KEY_STORE = 'league-desk:key'
+// The service worker's cache. Must match CACHE in web/public/sw.js.
+const CACHE = 'league-desk-v1'
 
 // How often the open app asks whether newer data has been published. The answer
 // is a few bytes, and the full file is only downloaded when it says yes.
@@ -47,8 +49,11 @@ export function useDashboard() {
     inFlight.current = fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw loadError(response.status === 404 ? 'missing' : 'server', response.status)
+        const copy = lastFetch.current ? null : response.clone()
         try {
-          return await response.json()
+          const raw = await response.json()
+          if (copy) saveFirst(copy)
+          return raw
         } catch {
           throw loadError('corrupt')
         }
@@ -197,12 +202,38 @@ async function readStamp() {
   }
 }
 
-/** The copy the service worker saved on the last successful load, or null. */
+/**
+ * Saves the first download as it came, sealed if it is sealed, when there is no
+ * saved copy. The first visit asks for the data before the service worker is
+ * running, so the worker never sees that answer, and the next launch would have
+ * nothing to open on. A controller on the page is no sign that it did: the worker
+ * takes the page over while the download is still under way.
+ */
+async function saveFirst(response) {
+  try {
+    // Without a worker nothing would keep the copy up to date.
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+    await navigator.serviceWorker.ready
+    // Never over another copy, since the worker may have saved a newer answer by now.
+    if (await caches.match(savedAt())) return
+    const cache = await caches.open(CACHE)
+    await cache.put(savedAt(), response)
+  } catch {
+    // Storage is full or off. The app works the same, it just opens slower next time.
+  }
+}
+
+/** Where the saved copy is kept: the data's address without its query string. */
+function savedAt() {
+  const url = new URL(DATA_URL, window.location.href)
+  return url.origin + url.pathname
+}
+
+/** The copy saved on the last successful load, or null. */
 async function readCached() {
   try {
     if (!('caches' in window)) return null
-    const url = new URL(DATA_URL, window.location.href)
-    const response = await caches.match(url.origin + url.pathname)
+    const response = await caches.match(savedAt())
     const data = response ? await response.json() : null
     return data?.generatedAt || isSealed(data) ? data : null
   } catch {
