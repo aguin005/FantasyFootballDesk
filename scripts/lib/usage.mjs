@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parseCSV, toNumber } from './csv.mjs'
+import { COMMA, NEWLINE, QUOTE, RETURN, parseCSV, toNumber } from './csv.mjs'
 import { timedFetch } from './http.mjs'
 
 const RELEASES = 'https://github.com/nflverse/nflverse-data/releases/download'
@@ -167,10 +167,6 @@ export function applyDepth(usage, rows) {
 }
 
 const FANTASY_DEPTH_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'PK'])
-const QUOTE = 34
-const COMMA = 44
-const NEWLINE = 10
-const RETURN = 13
 
 /**
  * The depth chart rows applyDepth can use, in file order. The file holds every
