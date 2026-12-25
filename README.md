@@ -578,9 +578,14 @@ the day ends. After that the job is skipped and the regular schedule takes over.
 - **No doubled pace:** a scheduled run can land in the middle of the loop. Before starting the next
   run, the waiting job checks for a newer run that is still going, and if there is one it steps aside
   and lets that run carry on.
-- **Cost:** a waiting job holds a runner for most of each game window, up to about 28 hours in a
-  week with one Thursday, Sunday, and Monday slate. Actions minutes are free on public repositories. On a private repository this would use up the free minutes quickly,
-  so delete the `next` job there and use the outside trigger below.
+- **Setup, once:** go to Settings, then Environments, open `refresh-delay` (or create it with that
+  exact name), tick **Wait timer**, enter 8, and save. GitHub then holds the job for eight minutes
+  before giving it a machine, so nothing runs while it waits. GitHub offers wait timers on every
+  public repository.
+- **Without that step:** the job still waits, but it holds a runner for most of each game window, up
+  to about 28 hours in a week with one Thursday, Sunday, and Monday slate, and its log says so. On a
+  private repository that would use up the free minutes quickly, so delete the `next` job there and
+  use the outside trigger below.
 - **How it starts:** the loop starts with the first run that lands inside a window, so on a slow day
   the first refresh after kickoff can still be late. The outside trigger below closes that gap.
 

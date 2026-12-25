@@ -34,6 +34,7 @@ jobs:
     outputs:
       game_window: ${{ steps.refresh.outputs.game_window }}
       history_changed: ${{ steps.refresh.outputs.history_changed }}
+      finished_at: ${{ steps.finished.outputs.at }}
     steps:
       - uses: actions/checkout@v7
 
@@ -89,6 +90,10 @@ jobs:
           # The file sits in a dot directory, which uploads leave out by default.
           include-hidden-files: true
           retention-days: 1
+
+      - name: Note when this refresh finished
+        id: finished
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: build
@@ -152,9 +157,13 @@ jobs:
   # one itself, so scores and inactives land about every ten minutes. Outside that
   # window this job is skipped and the schedule above takes over again.
   #
+  # The eight minutes are the wait timer on the refresh-delay environment, which
+  # holds the job before it gets a machine, so nothing runs while it waits. Without
+  # that timer the job still waits, but on a runner, as "Game day mode" in the
+  # README explains.
+  #
   # Events caused by the workflow's own token normally start nothing, and
-  # workflow_dispatch is one of the two exceptions GitHub makes. Public
-  # repositories get Actions minutes for free, so the waiting costs nothing.
+  # workflow_dispatch is one of the two exceptions GitHub makes.
   next:
     needs: [build, deploy]
     if: needs.build.outputs.game_window == 'true' && github.ref == 'refs/heads/main'
@@ -162,13 +171,24 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: write
+    environment:
+      name: refresh-delay
+      # Keeps these waits out of the repository's list of deployments.
+      deployment: false
     steps:
-      - name: Wait, then start the next refresh
+      - name: Start the next refresh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          FINISHED_AT: ${{ needs.build.outputs.finished_at }}
         run: |
-          sleep 480
+          # Nothing is left to wait for once the environment's timer has run. If
+          # the timer was never set up, this keeps the refreshes eight minutes apart.
+          left=$((${FINISHED_AT:-$(date +%s)} + 480 - $(date +%s)))
+          if [ "$left" -gt 0 ]; then
+            echo "The refresh-delay environment has no wait timer, so this waits $left seconds on a runner."
+            sleep "$left"
+          fi
           # A scheduled run can land while this one waits. The newer run carries
           # on from here, so this one steps aside instead of doubling the pace.
           newer=$(gh run list --workflow refresh.yml --limit 20 --json databaseId,status \
