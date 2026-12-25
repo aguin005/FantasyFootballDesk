@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import {
   condition,
   factorPhrase,
@@ -195,4 +197,48 @@ test('without the weather service the refresh still finishes, with roofs and no 
   const games = run.data.schedule.games
   assert.ok(games.every((game) => game.weather && game.weather.temp === undefined))
   assert.deepEqual(games.find((game) => game.home === 'DET').weather, { roof: 'dome', stadium: 'Ford Field' })
+})
+
+/** A refresh with the weather service down, after one that worked this many hours earlier. */
+function afterOutage(hours, change = () => {}) {
+  const now = '2026-11-03T16:00:00Z'
+  const before = runRefresh({ now })
+  assert.equal(before.status, 0, before.log)
+  const file = path.join(before.dir, '.cache/open-meteo.json')
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const url = new URL(saved.url)
+  change(url.searchParams, saved.body)
+  fs.writeFileSync(file, JSON.stringify({ url: url.href, body: saved.body }))
+  const savedAt = new Date(Date.parse(now) - hours * 3600 * 1000)
+  fs.utimesSync(file, savedAt, savedAt)
+  const after = runRefresh({ now, dir: before.dir, env: { MOCK_WEATHER_DOWN: '1' } })
+  assert.equal(after.status, 0, after.log)
+  assert.equal(fs.statSync(file).mtimeMs, savedAt.getTime(), 'an old copy never looks new')
+  const games = ({ data }) => [data.schedule, ...data.laterSchedules].flatMap((week) => week.games)
+  return { before: games(before), after: games(after), log: after.log }
+}
+const forecast = (games) => games.filter((game) => game.weather?.temp !== undefined)
+
+test('without the weather service, a forecast from earlier in the day stands in', () => {
+  const { before, after, log } = afterOutage(20)
+  assert.ok(forecast(before).length > 0)
+  assert.deepEqual(after, before)
+  assert.match(log, /using saved forecasts for 15 of 15 outdoor stadiums/)
+})
+
+test('a saved forecast goes to its own stadium, whatever else was asked for with it', () => {
+  const { before, after, log } = afterOutage(5, (query, body) => {
+    for (const name of ['latitude', 'longitude']) query.set(name, query.get(name).split(',').slice(1).join(','))
+    body.shift()
+  })
+  assert.match(log, /using saved forecasts for 14 of 15/)
+  assert.ok(forecast(after).length > 0)
+  for (const game of forecast(after)) {
+    assert.deepEqual(game, before.find((entry) => entry.home === game.home && entry.kickoffISO === game.kickoffISO))
+  }
+})
+
+test('a saved forecast over a day old, or in other units, is not used', () => {
+  assert.equal(forecast(afterOutage(25).after).length, 0)
+  assert.equal(forecast(afterOutage(5, (query) => query.set('temperature_unit', 'celsius')).after).length, 0)
 })
