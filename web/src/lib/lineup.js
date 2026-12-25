@@ -114,8 +114,8 @@ export function gameState(player, now = Date.now()) {
   return now < start + GAME_WINDOW_MS ? 'live' : 'played'
 }
 
-// Game day mode in the workflow refreshes about every ten minutes from three hours
-// before a kickoff until the game is over.
+// Game day mode in the workflow starts up to eight hours before a kickoff, as soon
+// as a run lands. The app only calls the data late in the last three.
 const PREGAME_MS = 3 * 60 * 60 * 1000
 
 /** True while any of your players' games is close enough that refreshes should be frequent. */

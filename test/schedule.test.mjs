@@ -91,11 +91,11 @@ test('a week is finished four hours after its last kickoff', async () => {
   assert.equal(weekFinished(twelve, Date.parse('2026-12-25T00:00:00Z')), false, 'a game with no kickoff time is not finished')
 })
 
-test('the game window opens three hours before kickoff', async () => {
+test('the game window opens eight hours before kickoff', async () => {
   const seven = await quiet(() => loadSchedule(2026, 7))
   const kickoff = Date.parse('2026-10-25T17:00:00Z')
-  assert.equal(inGameWindow(seven, kickoff - 3 * 3600e3 - 1), false)
-  assert.equal(inGameWindow(seven, kickoff - 3 * 3600e3), true)
+  assert.equal(inGameWindow(seven, kickoff - 8 * 3600e3 - 1), false)
+  assert.equal(inGameWindow(seven, kickoff - 8 * 3600e3), true)
   assert.equal(inGameWindow(seven, kickoff + 4 * 3600e3), true)
   assert.equal(inGameWindow(seven, kickoff + 4 * 3600e3 + 1), false)
 })

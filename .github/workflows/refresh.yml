@@ -152,7 +152,7 @@ jobs:
           git push origin "$commit:refs/heads/pick-history"
 
   # Game day mode. GitHub starts scheduled runs hours apart when Actions is busy,
-  # which is fine on a Tuesday and useless on a Sunday. From three hours before a
+  # which is fine on a Tuesday and useless on a Sunday. From eight hours before a
   # kickoff until the game ends, each run waits eight minutes and starts the next
   # one itself, so scores and inactives land about every ten minutes. Outside that
   # window this job is skipped and the schedule above takes over again.
