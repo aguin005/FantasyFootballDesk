@@ -247,6 +247,7 @@ up, and that is the cheapest moment to claim them. Every run checks the whole NF
 from data it already downloads. Sleeper's player database carries each player's team, position,
 depth chart order, and injury status. Sleeper's projections cover everyone, and ESPN's injury feed
 fills in any status Sleeper lacks.
+On game day, a worse injury tag from ESPN's feed replaces Sleeper's, which comes from a file downloaded once a day.
 
 A free agent has an opening when a teammate at the same position who ranked ahead of them is out,
 doubtful, on IR, or suspended, and the healthy players left put them in the starting group: the lead

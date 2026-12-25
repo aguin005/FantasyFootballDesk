@@ -3,7 +3,7 @@ import path from 'node:path'
 import * as sleeper from './adapters/sleeper.mjs'
 import * as espn from './adapters/espn.mjs'
 import { buildCrosswalk, fillEspnIds, linkIds } from './lib/crosswalk.mjs'
-import { fetchNews, fetchInjuries, attachNews, holdFeedInjuries } from './lib/news.mjs'
+import { fetchNews, fetchInjuries, applyGameDayInjuries, attachNews, holdFeedInjuries } from './lib/news.mjs'
 import { rankCandidates } from './lib/waivers.mjs'
 import { loadCSV, loadUsage, usageNotes } from './lib/usage.mjs'
 import { loadPrevious, diffRuns } from './lib/history.mjs'
@@ -99,6 +99,8 @@ async function main() {
   const nflversePlayers = await loadCSV('players/players.csv', 'nflverse players').catch(() => [])
   const filled = fillEspnIds(players, nflversePlayers)
   if (filled) console.log(`Filled ESPN ids for ${filled} Sleeper players from nflverse`)
+  const late = applyGameDayInjuries(players, injuriesByPlayer, schedule)
+  if (late) console.log(`Near kickoff, ESPN's injury feed is worse than Sleeper's daily file for ${late} players`)
 
   // Checked across the whole NFL once, then matched against each league's free agents.
   const opportunities = findOpportunities(buildDepth(players, weekly, seasonal, injuriesByPlayer))
