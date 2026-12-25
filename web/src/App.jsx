@@ -99,10 +99,11 @@ export default function App() {
     else setToast({ id, icon: 'checkCircle', text: 'Updated' })
   }, [data, reload])
 
-  const pull = usePullToRefresh(() => {
+  const sheetOpen = Boolean(sheetPlayer) || matchupOpen || scheduleOpen || standingsOpen
+  const refreshFromPull = () => {
     setPulling(true)
     refresh().finally(() => setPulling(false))
-  }, Boolean(data) && !sheetPlayer && !matchupOpen && !scheduleOpen && !standingsOpen)
+  }
 
   const selectTab = useCallback(
     (key) => {
@@ -156,15 +157,18 @@ export default function App() {
 
   if (!league) {
     return (
-      <main className="splash">
-        <div>
-          <EmptyState icon="lineup" title="No leagues loaded">
-            {data.problems?.length
-              ? data.problems.join(' ')
-              : 'Check leagues.config.json and the latest workflow run on GitHub.'}
-          </EmptyState>
-        </div>
-      </main>
+      <>
+        <PullToRefresh onRefresh={refreshFromPull} enabled={!sheetOpen} indicator={false} />
+        <main className="splash">
+          <div>
+            <EmptyState icon="lineup" title="No leagues loaded">
+              {data.problems?.length
+                ? data.problems.join(' ')
+                : 'Check leagues.config.json and the latest workflow run on GitHub.'}
+            </EmptyState>
+          </div>
+        </main>
+      </>
     )
   }
 
@@ -178,7 +182,6 @@ export default function App() {
   const stale = !cached && age > late
   const stopped = age > STOPPED_AFTER_MS
   const title = TABS[activeTab].label
-  const sheetOpen = Boolean(sheetPlayer) || matchupOpen || scheduleOpen || standingsOpen
 
   return (
     <div className="app" data-platform={league.platform}>
@@ -206,18 +209,7 @@ export default function App() {
         inert={sheetOpen}
       />
 
-      {(pull.distance > 0 || pulling) && (
-        <div
-          className={pulling ? 'ptr glass is-spinning' : 'ptr glass'}
-          style={{
-            transform: `translateY(${pulling ? 44 : pull.distance - 20}px)`,
-            opacity: pulling ? 1 : pull.progress
-          }}
-          aria-hidden="true"
-        >
-          <Icon name="refresh" strokeWidth={2.2} />
-        </div>
-      )}
+      <PullToRefresh onRefresh={refreshFromPull} enabled={!sheetOpen} pulling={pulling} />
 
       <main className={activeTab === 'trade' ? 'page has-dock' : 'page'} inert={sheetOpen}>
         <header className="hero-title">
@@ -324,6 +316,28 @@ export default function App() {
           {toast.text}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * The pull gesture and the spinner that follows it. The distance changes on every
+ * move of the finger, so it is kept in here, where a drag redraws the spinner
+ * and not the whole app.
+ */
+function PullToRefresh({ onRefresh, enabled, pulling = false, indicator = true }) {
+  const pull = usePullToRefresh(onRefresh, enabled)
+  if (!indicator || (pull.distance === 0 && !pulling)) return null
+  return (
+    <div
+      className={pulling ? 'ptr glass is-spinning' : 'ptr glass'}
+      style={{
+        transform: `translateY(${pulling ? 44 : pull.distance - 20}px)`,
+        opacity: pulling ? 1 : pull.progress
+      }}
+      aria-hidden="true"
+    >
+      <Icon name="refresh" strokeWidth={2.2} />
     </div>
   )
 }
