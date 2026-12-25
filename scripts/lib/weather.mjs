@@ -35,6 +35,8 @@ const GAME_HOURS = 4
 // Forecasts move hourly at most, and a refresh can run every ten minutes on game
 // day. A local copy younger than this is used as it is.
 const MAX_AGE_MS = 60 * 60 * 1000
+// When a request fails, a forecast from earlier in the day beats none.
+const FALLBACK_AGE_MS = 24 * HOUR
 const CACHE = path.resolve('.cache/open-meteo.json')
 
 // Home stadiums by team. Shared stadiums appear twice. Coordinates are the
@@ -120,8 +122,8 @@ const key = (venue) => `${venue.lat},${venue.lon}`
 
 /**
  * Hourly forecasts for every open air venue with a game from a few hours ago to
- * two weeks out, by venue. Empty when there is nothing to fetch or the request
- * fails, which leaves those games with no forecast rather than stopping the run.
+ * two weeks out, by venue. When the request fails, forecasts saved in the past day
+ * stand in. With none, games go without a forecast rather than stopping the run.
  */
 export async function loadForecasts(schedules, now = Date.now()) {
   const venues = new Map()
@@ -156,6 +158,11 @@ export async function loadForecasts(schedules, now = Date.now()) {
     console.log(`Weather loaded for ${forecasts.size} outdoor stadiums`)
     return forecasts
   } catch (error) {
+    const saved = await savedForecasts(url, list)
+    if (saved.size > 0) {
+      console.warn(`Weather request failed (${error.message}), using saved forecasts for ${saved.size} of ${list.length} outdoor stadiums`)
+      return saved
+    }
     console.warn(`Weather unavailable: ${error.message}`)
     return new Map()
   }
@@ -221,6 +228,39 @@ export function summarize({ hourly, index }, kickoff) {
     snow: round(total('snowfall'), 1),
     code: codes.length ? codes.reduce((worst, code) => (severity(code) > severity(worst) ? code : worst)) : null
   }
+}
+
+/**
+ * The last saved forecasts for these stadiums, when a request fails. The saved
+ * request can cover other stadiums, so each is matched by its coordinates. A copy
+ * asking for different readings or units, or over a day old, is not used.
+ */
+async function savedForecasts(url, list) {
+  const forecasts = new Map()
+  try {
+    const stat = await fs.stat(CACHE)
+    if (Date.now() - stat.mtimeMs > FALLBACK_AGE_MS) return forecasts
+    const saved = JSON.parse(await fs.readFile(CACHE, 'utf8'))
+    const split = (address) => {
+      const { searchParams } = new URL(address)
+      const lat = searchParams.get('latitude').split(',')
+      const lon = searchParams.get('longitude').split(',')
+      searchParams.delete('latitude')
+      searchParams.delete('longitude')
+      return { keys: lat.map((value, at) => `${value},${lon[at]}`), rest: searchParams.toString() }
+    }
+    const { keys, rest } = split(saved.url)
+    const answers = Array.isArray(saved.body) ? saved.body : [saved.body]
+    if (rest !== split(url).rest || answers.length !== keys.length) return forecasts
+    for (const venue of list) {
+      const hourly = answers[keys.indexOf(key(venue))]?.hourly
+      if (!Array.isArray(hourly?.time)) continue
+      forecasts.set(key(venue), { hourly, index: new Map(hourly.time.map((time, at) => [time * 1000, at])) })
+    }
+  } catch {
+    // No usable copy.
+  }
+  return forecasts
 }
 
 /** The answer for this exact request, from a local copy under an hour old. */

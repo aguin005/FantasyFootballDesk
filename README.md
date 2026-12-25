@@ -483,7 +483,8 @@ The forecast is [Open-Meteo](https://open-meteo.com/), which is free for persona
 key, and answers for every stadium in one request. Each refresh asks for fourteen days, since
 Open-Meteo counts a longer request as two, so games further out show only their roof until they
 come into range. A forecast more than a few days out often changes, and each refresh brings the
-newer one. If Open-Meteo is down the refresh carries on and the log says `Weather unavailable`.
+newer one. If Open-Meteo is down, forecasts saved in the past day stand in. With none saved, the
+refresh carries on without and the log says `Weather unavailable`.
 
 Stadiums live in a table in `scripts/lib/weather.mjs`, keyed by home team, with games abroad keyed
 by the stadium id nflverse gives them. The roof comes from that table, except where `games.csv`
