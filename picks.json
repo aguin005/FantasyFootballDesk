@@ -454,6 +454,47 @@
             "reason": "Next up at TE for CAR with Darren Waller doubtful",
             "lockedAt": "2026-12-18T01:08:59.148Z"
           }
+        ],
+        "16": [
+          {
+            "playerId": "12520",
+            "statsId": "12520",
+            "espnId": "4431353",
+            "sleeperId": "12520",
+            "name": "Xavier Restrepo",
+            "position": "WR",
+            "team": "TEN",
+            "score": 92,
+            "projected": 8.9,
+            "reason": "Moves into TEN's top three receivers with Wan'Dale Robinson on IR and Chimere Dike on IR",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
+          },
+          {
+            "playerId": "9225",
+            "statsId": "9225",
+            "espnId": "4429013",
+            "sleeperId": "9225",
+            "name": "Tank Bigsby",
+            "position": "RB",
+            "team": "PHI",
+            "score": 88,
+            "projected": 10.1,
+            "reason": "Next up at RB for PHI with Saquon Barkley on IR",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
+          },
+          {
+            "playerId": "13296",
+            "statsId": "13296",
+            "espnId": "4869645",
+            "sleeperId": "13296",
+            "name": "Caleb Douglas",
+            "position": "WR",
+            "team": "MIA",
+            "score": 87,
+            "projected": 11.9,
+            "reason": "Projected 11.9 points, 4.2 above your worst WR at 7.7",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
+          }
         ]
       },
       "weeks": {
@@ -1850,6 +1891,47 @@
             "projected": 7,
             "reason": "Next up at TE for GB with Tucker Kraft on IR",
             "lockedAt": "2026-12-18T01:08:59.148Z"
+          }
+        ],
+        "16": [
+          {
+            "playerId": "4429013",
+            "statsId": "9225",
+            "espnId": "4429013",
+            "sleeperId": "9225",
+            "name": "Tank Bigsby",
+            "position": "RB",
+            "team": "PHI",
+            "score": 93,
+            "projected": 11.6,
+            "reason": "Next up at RB for PHI with Saquon Barkley on IR",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
+          },
+          {
+            "playerId": "4431353",
+            "statsId": "12520",
+            "espnId": "4431353",
+            "sleeperId": "12520",
+            "name": "Xavier Restrepo",
+            "position": "WR",
+            "team": "TEN",
+            "score": 82,
+            "projected": 11.1,
+            "reason": "Moves into TEN's top three receivers with Wan'Dale Robinson on IR and Chimere Dike on IR",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
+          },
+          {
+            "playerId": "3054212",
+            "statsId": "4144",
+            "espnId": "3054212",
+            "sleeperId": "4144",
+            "name": "Jonnu Smith",
+            "position": "TE",
+            "team": "GB",
+            "score": 82,
+            "projected": 6.8,
+            "reason": "Next up at TE for GB with Tucker Kraft on IR",
+            "lockedAt": "2026-12-25T01:13:19.979Z"
           }
         ]
       },
