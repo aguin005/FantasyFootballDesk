@@ -1,19 +1,28 @@
 /*
  * Offline support for the installed app.
  *
- * The page and the data are network first, so a new deploy or a fresh refresh
- * always wins when there is a connection, and the cached copy only answers when
- * the network cannot. Build assets carry a content hash in their file names, so
- * they never change under the same URL and are safe to serve from cache first.
+ * The page opens from the saved copy at once and is checked against the network
+ * behind it, so a new deploy shows up on the next launch. The data is network
+ * first, so a fresh refresh always wins when there is a connection. Build assets
+ * carry a content hash in their file names, so they never change under the same
+ * URL and are safe to serve from cache first.
  *
  * Only same origin requests are touched. Headshots come from ESPN and Sleeper,
  * and caching opaque cross origin images would eat storage quota for little gain.
  */
 
 const CACHE = 'league-desk-v1'
-// On a connection that has all but stalled, the saved page opens after this long
-// instead of a blank screen. The slow answer still lands in the cache for next time.
+const PAGE = self.registration.scope
+// Present while the saved page is whole and nothing newer has been seen. It goes
+// the moment a newer page is seen and comes back once that one is saved, so a build
+// that cannot be saved, on a full disk say, never leaves an old one opening first.
+const LATEST = `${PAGE}?latest`
+// Without that mark the page is network first. On a connection that has all but
+// stalled, the saved page still opens after this long instead of a blank screen.
 const PAGE_WAIT_MS = 2500
+// Fonts not saved yet are fetched this long after the rest, since the screen is
+// still waiting for its data and they would share a slow connection with it.
+const FONTS_WAIT_MS = 5000
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -24,6 +33,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   )
+  // The visit that installs the worker loaded its page without it, so the page is
+  // saved here. Nothing waits for this, since a launch would then wait too, and if
+  // it is cut short the next launch is network first and saves the page itself.
+  fetch(PAGE)
+    .then(savePage)
+    .catch(() => {})
 })
 
 self.addEventListener('fetch', (event) => {
@@ -33,43 +48,108 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (url.pathname.includes('/assets/')) {
-    event.respondWith(cacheFirst(request, url))
+    event.respondWith(cacheFirst(request.url))
+  } else if (request.mode === 'navigate' && url.origin + url.pathname === PAGE) {
+    event.respondWith(openPage(event))
   } else {
     event.respondWith(networkFirst(event, url))
   }
 })
 
-async function cacheFirst(request, url) {
+// Downloads under way, so the page and savePage asking for one file share it.
+const loading = new Map()
+
+async function cacheFirst(url) {
   const cache = await caches.open(CACHE)
-  const hit = await cache.match(request)
+  const hit = await cache.match(url)
   if (hit) return hit
-  const response = await fetch(request)
-  if (response.ok) {
-    await cache.put(request, response.clone())
-    await dropOlderBuilds(cache, url)
+  if (!loading.has(url)) {
+    const download = fetch(url).then(async (response) => {
+      if (response.ok) await store(cache, url, response.clone())
+      return response
+    })
+    loading.set(url, download)
+    const done = () => loading.delete(url)
+    download.then(done, done)
   }
-  return response
+  return (await loading.get(url)).clone()
+}
+
+/** Saves a response. A full disk is no reason to withhold it from the page. */
+async function store(cache, key, response) {
+  try {
+    await cache.put(key, response)
+  } catch (error) {
+    if (error.name !== 'QuotaExceededError') throw error
+  }
+}
+
+async function openPage(event) {
+  const { request } = event
+  const cache = await caches.open(CACHE)
+  const fresh = fetch(request)
+  // Keeps the worker alive until the answer has been saved, however slow it is.
+  event.waitUntil(fresh.then((response) => savePage(response.clone())).catch(() => {}))
+
+  const [saved, latest] = await Promise.all([cache.match(PAGE), cache.match(LATEST)])
+  if (!saved) return fresh
+  // Reloading by hand asks for the newest page, so that waits for the network. A
+  // browser that does not tell a reload apart opens the saved page then too.
+  if (!request.isReloadNavigation && latest && (await hasAll(cache, pageAssets(await saved.clone().text())))) return saved
+  return Promise.race([fresh.catch(() => saved), new Promise((resolve) => setTimeout(() => resolve(saved), PAGE_WAIT_MS))])
+}
+
+/**
+ * Saves the page once every asset it needs is saved, so the saved page never
+ * points at a missing file. Until then the page before it stays, with its assets.
+ */
+async function savePage(response) {
+  if (!response.ok || response.redirected) return
+  const html = await response.clone().text()
+  const assets = pageAssets(html)
+  // Not the app: some other page answered in its place.
+  if (!assets.length) return
+  const cache = await caches.open(CACHE)
+  const isSaved = async () => (await (await cache.match(PAGE))?.text()) === html
+  if (!(await isSaved())) await cache.delete(LATEST)
+
+  const fonts = []
+  for (const url of assets.filter((asset) => asset.endsWith('.css'))) {
+    const css = await (await cacheFirst(url)).text()
+    // Written as "./name". An image drawn inside the styles has urls of its own.
+    for (const [, file] of css.matchAll(/url\(["']?(\.\/[^"')]+)/g)) fonts.push(new URL(file, url).href)
+  }
+  await Promise.all(assets.map(cacheFirst))
+  if (!(await hasAll(cache, fonts))) await new Promise((resolve) => setTimeout(resolve, FONTS_WAIT_MS))
+  await Promise.all(fonts.map(cacheFirst))
+  assets.push(...fonts)
+
+  if (!(await hasAll(cache, assets))) return
+  if (await isSaved()) await dropOlderBuilds(cache, assets)
+  else await cache.put(PAGE, response)
+  await cache.put(LATEST, new Response())
+}
+
+/** The scripts and styles a page names, as full URLs. */
+function pageAssets(html) {
+  return [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map(([, file]) => new URL(file, PAGE).href)
+}
+
+async function hasAll(cache, urls) {
+  const hits = await Promise.all(urls.map((url) => cache.match(url)))
+  return hits.every(Boolean)
 }
 
 /**
  * Every deploy that changes the code names its files with a new hash, and the
- * old ones would otherwise stay in the cache for good. Once a new build's file is
- * saved, earlier builds of the same file, "index-abc123.js" for "index-def456.js",
- * are removed.
+ * old ones would otherwise stay in the cache for good. They go on the first launch
+ * that finds the saved page unchanged, not when a new page is saved, since the
+ * page on screen at that moment is still the old build.
  */
-async function dropOlderBuilds(cache, url) {
-  const stem = buildStem(url.pathname)
-  if (!stem) return
-  for (const request of await cache.keys()) {
-    const other = new URL(request.url)
-    if (other.pathname !== url.pathname && buildStem(other.pathname) === stem) await cache.delete(request)
+async function dropOlderBuilds(cache, assets) {
+  for (const { url } of await cache.keys()) {
+    if (url.includes('/assets/') && !assets.includes(url)) await cache.delete(url)
   }
-}
-
-/** "/assets/index|.js" for "/assets/index-C0jFQQYX.js", or null without a hash. */
-function buildStem(pathname) {
-  const match = pathname.match(/^(.*\/assets\/.+)-[\w-]{8}(\.[a-z0-9]+)$/i)
-  return match ? `${match[1]}|${match[2]}` : null
 }
 
 async function networkFirst(event, url) {
@@ -78,15 +158,15 @@ async function networkFirst(event, url) {
   // The data URL carries a cache busting query string, so it is stored under its
   // bare path. Otherwise every refresh would add another copy and none would match.
   const key = url.origin + url.pathname
-  const saved = () => cache.match(key).then((hit) => hit || (request.mode === 'navigate' ? cache.match(self.registration.scope) : undefined))
+  const saved = () => cache.match(key).then((hit) => hit || (request.mode === 'navigate' ? cache.match(PAGE) : undefined))
 
   const fresh = fetch(request).then(async (response) => {
-    if (response.ok) await cache.put(key, response.clone())
+    if (response.ok) await store(cache, key, response.clone())
     return response
   })
 
   // Data waits for the network however long it takes, since the app already has
-  // the saved copy on screen. Only the page itself falls back on a timer.
+  // the saved copy on screen. Only a page falls back on a timer.
   if (request.mode !== 'navigate') {
     try {
       return await fresh

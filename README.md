@@ -140,6 +140,10 @@ moment later, so there is no loading screen after the first visit. While it is o
 for a newer refresh every minute by itself, and you can still pull down from the top of any screen,
 the same gesture as any iOS list.
 
+The app itself also opens from the saved copy, without waiting for the network. A new version is
+downloaded in the background and shows up the next time you open the app, or when you come back to
+it after five minutes or more away.
+
 With a PIN set, the first visit on each phone asks for it, and the phone remembers it after that.
 
 A phone keeps the icon it was added with. When the icon changes, remove the app from the Home
@@ -184,6 +188,7 @@ web/src/
   lib/weather.js         game weather in words, and when it is strong enough to matter
   lib/contours.js        the contour rings, plain math shared by the screen and the app icon
   lib/lock.js            the PIN lock: the key from your PIN, and sealing and opening the data
+  lib/newBuild.js        moves the app on to a new build once the service worker has saved it
   lib/pinGuard.js        wrong PIN lockouts on each device
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
