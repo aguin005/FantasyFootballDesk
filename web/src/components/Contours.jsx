@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { blend, radii, ringPath, waves } from '../lib/contours.js'
+import { blend, radii, ringDrawer, waves } from '../lib/contours.js'
 
 // Redrawing every other frame keeps the ripple smooth at a fraction of the work.
 const FRAME_STEP = 2
 const VIEW = 400
 
-/** True when the device asks for less motion. */
-function reducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
-
 /**
  * Rippling topographic rings, shaped by values (your weekly scores) and colored
  * along colors from the center out. The rings move only while they are on
  * screen, the page is visible, nothing covers them, and the device allows
- * motion; otherwise they hold still, drawn once.
+ * motion; otherwise they hold still and nothing runs at all.
  */
 export default function Contours({
   values,
@@ -35,35 +30,53 @@ export default function Contours({
   const key = (values || []).join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => waves(values, seed), [key, seed])
+  const ring = useMemo(() => ringDrawer(list, { squash }), [list, squash])
   const sizes = useMemo(() => radii(rings, inner * VIEW, outer * VIEW), [rings, inner, outer])
   const depth = (index) => (rings === 1 ? 1 : index / (rings - 1))
 
   useEffect(() => {
-    if (!animate || reducedMotion() || !svg.current) return undefined
+    if (!animate || !svg.current) return undefined
     let frame = 0
     let count = 0
     let onScreen = true
     const start = performance.now()
     const draw = (now) => {
       frame = requestAnimationFrame(draw)
-      // Nothing to animate behind a sheet: the page under one is marked inert.
-      if (!onScreen || document.hidden || svg.current?.closest('[inert]') || count++ % FRAME_STEP) return
+      if (count++ % FRAME_STEP) return
       const t = (now - start) / 1000
       sizes.forEach((radius, index) => {
-        paths.current[index]?.setAttribute('d', ringPath(x * VIEW, y * VIEW, radius, list, t, depth(index), { squash }))
+        paths.current[index]?.setAttribute('d', ring(x * VIEW, y * VIEW, radius, t, depth(index)))
       })
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting
+    const lessMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    // Starts the loop, or stops it outright, whenever one of these changes.
+    const update = () => {
+      // Nothing to animate behind a sheet: the page under one is marked inert.
+      const moving = onScreen && !document.hidden && !lessMotion?.matches && !svg.current?.closest('[inert]')
+      if (moving && !frame) frame = requestAnimationFrame(draw)
+      if (moving) return
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+    const screen = new IntersectionObserver((entries) => {
+      onScreen = entries.at(-1).isIntersecting
+      update()
     })
-    observer.observe(svg.current)
-    frame = requestAnimationFrame(draw)
+    screen.observe(svg.current)
+    const cover = new MutationObserver(update)
+    for (let node = svg.current; node; node = node.parentElement) cover.observe(node, { attributeFilter: ['inert'] })
+    document.addEventListener('visibilitychange', update)
+    lessMotion?.addEventListener('change', update)
+    update()
     return () => {
       cancelAnimationFrame(frame)
-      observer.disconnect()
+      screen.disconnect()
+      cover.disconnect()
+      document.removeEventListener('visibilitychange', update)
+      lessMotion?.removeEventListener('change', update)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, list, sizes, x, y, squash])
+  }, [animate, ring, sizes, x, y])
 
   return (
     <svg
@@ -80,7 +93,7 @@ export default function Contours({
           ref={(element) => {
             paths.current[index] = element
           }}
-          d={ringPath(x * VIEW, y * VIEW, radius, list, 0, depth(index), { squash })}
+          d={ring(x * VIEW, y * VIEW, radius, 0, depth(index))}
           fill="none"
           stroke={blend(colors, depth(index))}
           strokeWidth={width}
