@@ -62,12 +62,18 @@ function indexByAthlete(articles) {
 /** Current injury designations keyed by ESPN athlete id. */
 export async function fetchInjuries() {
   const byPlayer = new Map()
+  let records = 0
+  let unmatched = null
   try {
     const data = await getJSON(INJURY_URL, { label: 'ESPN injuries' })
     for (const team of data.injuries || []) {
       for (const record of team.injuries || []) {
+        records++
         const athleteId = record.athlete?.id
-        if (!athleteId) continue
+        if (!athleteId) {
+          unmatched ||= record.athlete
+          continue
+        }
         byPlayer.set(String(athleteId), {
           status: normalizeInjury(record.status),
           detail: record.shortComment || record.longComment || record.details?.type || null,
@@ -75,6 +81,8 @@ export async function fetchInjuries() {
         })
       }
     }
+    console.log(`ESPN injury feed: ${byPlayer.size} of ${records} records have a player id`)
+    if (unmatched) console.log(`  one without: ${Object.keys(unmatched)}, first link ${unmatched.links?.[0]?.href}`)
   } catch (error) {
     console.warn(`Injury feed unavailable: ${error.message}`)
   }
