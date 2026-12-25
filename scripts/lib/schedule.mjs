@@ -16,8 +16,10 @@ const CACHE = path.resolve('.cache/nflverse-games.csv')
 const MAX_AGE_MS = 60 * 60 * 1000
 // Long enough for any game to finish, overtime and a weather delay included.
 const GAME_OVER_MS = 4 * 60 * 60 * 1000
-// Inactives come out 90 minutes before kickoff, and late injury news before that.
-const PREGAME_MS = 3 * 60 * 60 * 1000
+// The loop can only start from a run GitHub starts by itself, and those land about
+// seven hours apart. Three hours missed the first kickoff in 12 of the 22 game
+// windows from November 12 to December 25, 2026, inactives included.
+const PREGAME_MS = 8 * 60 * 60 * 1000
 
 // nflverse uses a few abbreviations that differ from ESPN's.
 const ALIASES = { LA: 'LAR', WAS: 'WSH', JAC: 'JAX', SD: 'LAC', OAK: 'LV', STL: 'LAR' }
@@ -153,7 +155,7 @@ export function weekFinished(schedule, now = Date.now()) {
 }
 
 /**
- * True from three hours before any kickoff this week until that game is over.
+ * True from eight hours before any kickoff this week until that game is over.
  * The workflow refreshes every ten minutes inside this window instead of waiting
  * on GitHub's schedule, which runs hours apart when Actions is busy.
  */

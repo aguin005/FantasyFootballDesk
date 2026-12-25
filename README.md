@@ -567,7 +567,7 @@ still landed 5 and 6.5 hours apart.
 
 ### Game day mode
 
-Around kickoff the workflow stops waiting on GitHub's schedule. When a run finds a game within three
+Around kickoff the workflow stops waiting on GitHub's schedule. When a run finds a game within eight
 hours of starting or still being played, a final job waits eight minutes and then starts the next
 run itself, so scores, inactives, and injury news land about every ten minutes until the last game of
 the day ends. After that the job is skipped and the regular schedule takes over.
@@ -583,14 +583,14 @@ the day ends. After that the job is skipped and the regular schedule takes over.
   before giving it a machine, so nothing runs while it waits. GitHub offers wait timers on every
   public repository.
 - **Without that step:** the job still waits, but it holds a runner for most of each game window, up
-  to about 28 hours in a week with one Thursday, Sunday, and Monday slate, and its log says so. On a
+  to about 43 hours in a week with one Thursday, Sunday, and Monday slate, and its log says so. On a
   private repository that would use up the free minutes quickly, so delete the `next` job there and
   use the outside trigger below.
 - **How it starts:** the loop starts with the first run that lands inside a window, so on a slow day
   the first refresh after kickoff can still be late. The outside trigger below closes that gap.
 
-During those windows the app expects a refresh every ten minutes. If half an hour passes without
-one, it says so, and the next scheduled run restarts the loop.
+From three hours before a kickoff the app expects a refresh every ten minutes. If half an hour passes
+without one, it says so, and the next scheduled run restarts the loop.
 
 ### An outside trigger for the rest of the week
 
