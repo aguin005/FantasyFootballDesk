@@ -807,7 +807,9 @@ hour now.
 The look is called Contour. It borrows from topographic maps: rings of rippling contour lines sit
 behind heavy display type on a near-black field, in neon that glows against the dark. The rings are
 your own season. Their waves come from your weekly scores, so a steady team draws calm, round rings
-and a boom or bust one draws rings that pinch and bulge, and they ripple slowly while you look.
+and a boom or bust one draws rings that pinch and bulge. They ripple slowly while you use the app,
+ease to a stop when it has been left alone for 30 seconds, and pick up again at the next touch,
+scroll, key press or pointer movement.
 
 - **Dark, always.** The app no longer follows the device's light or dark appearance. Near black is
   the base, with cards a step lighter and a faint top light on each.
