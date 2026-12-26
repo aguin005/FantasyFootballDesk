@@ -40,11 +40,11 @@ export function useDashboard() {
   generatedAt.current = state.data?.generatedAt || null
   lockedRef.current = state.locked
 
-  const load = useCallback(() => {
+  const load = useCallback(({ changed } = {}) => {
     if (inFlight.current) return inFlight.current
     setState((current) => ({ ...current, refreshing: true }))
 
-    inFlight.current = fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    inFlight.current = fetch(`${DATA_URL}?t=${Date.now()}${changed ? '&changed' : ''}`, { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw loadError(response.status === 404 ? 'missing' : 'server', response.status)
         try {
@@ -75,15 +75,18 @@ export function useDashboard() {
     return inFlight.current
   }, [])
 
-  /** Loads the full file only when the published stamp differs from what is on screen. */
+  /**
+   * Loads the full file only when the published stamp differs from what is on screen.
+   * changed tells the service worker not to settle for the copy it saved.
+   */
   const check = useCallback(async () => {
     // A locked screen has nothing to refresh until the PIN goes in.
     if (inFlight.current || lockedRef.current || document.visibilityState === 'hidden') return
     const published = await readStamp()
     if (published === undefined) {
-      if (Date.now() - lastFetch.current > WITHOUT_STAMP_MS) load()
+      if (Date.now() - lastFetch.current > WITHOUT_STAMP_MS) load({ changed: true })
     } else if (published && published !== generatedAt.current) {
-      load()
+      load({ changed: true })
     }
   }, [load])
 
