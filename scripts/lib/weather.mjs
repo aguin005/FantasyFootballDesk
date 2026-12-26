@@ -37,6 +37,11 @@ const GAME_HOURS = 4
 const MAX_AGE_MS = 60 * 60 * 1000
 // When a request fails, a forecast from earlier in the day beats none.
 const FALLBACK_AGE_MS = 24 * HOUR
+// Open-Meteo normally answers in well under a second, and now and then does not
+// connect at all, which must not hold up the run. It gets two tries of this. The
+// clock is only fair while nothing else runs: parsing the big files blocks for
+// seconds, and an answer waiting behind that would count as late.
+const TIMEOUT_MS = 4000
 const CACHE = path.resolve('.cache/open-meteo.json')
 
 // Home stadiums by team. Shared stadiums appear twice. Coordinates are the
@@ -144,7 +149,7 @@ export async function loadForecasts(schedules, now = Date.now()) {
     `&timeformat=unixtime&timezone=GMT&forecast_days=${FORECAST_DAYS}`
 
   try {
-    const body = await cached(url, () => getJSON(url, { label: 'Open-Meteo forecast', retries: 2 }))
+    const body = await cached(url, () => getJSON(url, { label: 'Open-Meteo forecast', retries: 2, timeoutMs: TIMEOUT_MS }))
     // One location answers with an object, several with a list in request order.
     const answers = Array.isArray(body) ? body : [body]
     if (answers.length !== list.length) throw new Error(`${answers.length} forecasts for ${list.length} stadiums`)

@@ -26,9 +26,11 @@ export class BlockedError extends Error {}
  * changes how a 403 is reported, which matters because a refusal on a public feed
  * is a block and a refusal on a private league is an expired cookie. Treating both
  * as the same error sends you looking in the wrong place.
+ *
+ * timeoutMs is for each try, for a host not worth the usual 30 seconds.
  */
 export async function getJSON(url, options = {}) {
-  const { headers = {}, retries = 3, label = url, authenticated = false } = options
+  const { headers = {}, retries = 3, label = url, authenticated = false, timeoutMs } = options
   const userAgent = authenticated ? BROWSER_UA : PLAIN_UA
   let lastError
 
@@ -36,7 +38,7 @@ export async function getJSON(url, options = {}) {
     try {
       const response = await timedFetch(url, {
         headers: { accept: 'application/json', 'user-agent': userAgent, ...headers }
-      })
+      }, timeoutMs)
 
       if (response.status === 401 || response.status === 403) {
         if (authenticated) {
