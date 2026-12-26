@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react'
 /**
  * Vite puts the stylesheet in the head, where it holds back the first paint. At the
  * end of the body the outline in index.html shows without it. The app still waits
- * for it, because a module script runs only once the stylesheets are in.
+ * for it. Safari would start a module script without its styles, but no browser runs
+ * an inline script before the stylesheet above it, and modules run after that one.
  */
 const stylesheetLast = {
   name: 'stylesheet-last',
@@ -14,7 +15,7 @@ const stylesheetLast = {
     handler(html) {
       const link = html.match(/ *<link rel="stylesheet"[^>]*>\n/)?.[0]
       if (!link) throw new Error('No stylesheet link in the built page to move')
-      return html.replace(link, '').replace('  </body>', `${link}  </body>`)
+      return html.replace(link, '').replace('  </body>', `${link}    <script>/* Waits for the styles. */</script>\n  </body>`)
     }
   }
 }

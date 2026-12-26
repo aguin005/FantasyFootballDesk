@@ -131,5 +131,12 @@ export default async function run(browser) {
     await context.close()
   }
 
+  // Safari needs both of these, and these checks run in Chrome, which does not: enough
+  // text to show the outline before the script is in, and an inline script behind the
+  // stylesheet, without which the app starts before its styles.
+  const built = await (await fetch(URL)).text()
+  assert.ok(built.match(/<main[^]*<\/main>/)[0].replace(/<[^>]*>|\s/g, '').length > 200)
+  assert.match(built, /<link rel="stylesheet"[^>]*>\s*<script>[^<]+<\/script>\s*<\/body>/)
+
   assert.deepEqual(errors, [])
 }
