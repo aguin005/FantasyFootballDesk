@@ -167,12 +167,16 @@ async function reveal(raw, envelope) {
   return { locked: raw }
 }
 
+// The key for this visit, only when it could not be stored. Without it, every
+// refresh would find no key and ask for the PIN again.
+let visitKey = null
+
 function readKey() {
   try {
     const saved = localStorage.getItem(KEY_STORE)
-    return saved ? fromBase64(saved) : null
+    return saved ? fromBase64(saved) : visitKey
   } catch {
-    return null
+    return visitKey
   }
 }
 
@@ -180,11 +184,13 @@ function storeKey(key) {
   try {
     localStorage.setItem(KEY_STORE, toBase64(key))
   } catch {
-    // Storage is off, so the PIN is asked for again next time.
+    // Storage is off or full, so the PIN is asked for again next visit.
+    visitKey = key
   }
 }
 
 function forgetKey() {
+  visitKey = null
   try {
     localStorage.removeItem(KEY_STORE)
   } catch {
