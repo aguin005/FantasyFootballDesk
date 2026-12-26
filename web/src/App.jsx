@@ -370,19 +370,13 @@ const ERRORS = {
   }
 }
 
+// The outline of the app, already on screen from index.html before this script
+// arrived. React takes it over as it stands, so nothing moves or starts again.
+const OUTLINE = document.querySelector('#root > div').innerHTML
+
 function Splash({ error, refreshing, onRetry }) {
   if (!error) {
-    return (
-      <main className="page" aria-busy="true" aria-label="Loading your leagues">
-        <div className="hero-title">
-          <div className="skeleton" style={{ width: '9rem', height: 14, borderRadius: 7 }} />
-          <div className="skeleton" style={{ width: '12rem', height: 36, marginTop: 10, borderRadius: 10 }} />
-        </div>
-        <div className="skeleton" style={{ height: 170 }} />
-        <div className="skeleton" style={{ height: 120, marginTop: 26 }} />
-        <div className="skeleton" style={{ height: 220, marginTop: 26 }} />
-      </main>
-    )
+    return <div dangerouslySetInnerHTML={{ __html: OUTLINE }} />
   }
 
   const copy = ERRORS[error.kind] || ERRORS.network

@@ -16,9 +16,59 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>League Desk</title>
+    <!-- What the outline below needs before the stylesheet arrives. .page and
+         .hero-title repeat styles.css, which takes over once it is in. -->
+    <style>
+      html, body { margin: 0; background: #07060b; color: #f6f3ff; }
+      .page {
+        box-sizing: border-box;
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top) + 52px) max(16px, env(safe-area-inset-right)) 116px max(16px, env(safe-area-inset-left));
+      }
+      .hero-title { padding: 6px 4px 14px; }
+      .skeleton {
+        border-radius: 24px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.05)) 0 0 / 200% 100%;
+      }
+      @media (min-width: 64rem) {
+        .page { padding-inline: 24px; padding-bottom: 4rem; }
+      }
+      /* Still for the first 0.6 s. A launch from the saved copy is over by then, and
+         drawing the shimmer would slow it down. */
+      @media (prefers-reduced-motion: no-preference) {
+        .skeleton { animation: shimmer 1.4s linear 0.6s infinite; }
+      }
+      @keyframes shimmer { to { background-position: -200% 0; } }
+      .cannot-start { padding: 40vh 24px 0; font: 17px/1.35 system-ui, sans-serif; text-align: center; }
+      .cannot-start a { color: #d7ff3f; }
+    </style>
+    <script>
+      // The app never starts without its script, so say so. A failed load does not bubble.
+      addEventListener('error', ({ target }) => {
+        if (target.type === 'module') document.getElementById('root').innerHTML =
+          '<p class="cannot-start" role="alert">League Desk could not load. Check your connection and <a href="">try again</a>.</p>'
+      }, true)
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <noscript>
+      <style>#root { display: none; }</style>
+      <p class="cannot-start">League Desk needs JavaScript. Turn it on for this site, then load the page again.</p>
+    </noscript>
+    <!-- The only copy of the loading outline. Splash in App.jsx takes it over, and
+         React wants no spaces between the two outer divs. -->
+    <div id="root"><div>
+      <main class="page" aria-busy="true" aria-label="Loading your leagues">
+        <div class="hero-title">
+          <div class="skeleton" style="width: 9rem; height: 14px; border-radius: 7px"></div>
+          <div class="skeleton" style="width: 12rem; height: 36px; margin-top: 10px; border-radius: 10px"></div>
+        </div>
+        <div class="skeleton" style="height: 170px"></div>
+        <div class="skeleton" style="height: 120px; margin-top: 26px"></div>
+        <div class="skeleton" style="height: 220px; margin-top: 26px"></div>
+      </main>
+    </div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

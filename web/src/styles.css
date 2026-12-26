@@ -3402,18 +3402,7 @@ a.story-headline:active {
   padding: 24px;
 }
 
-.skeleton {
-  border-radius: var(--radius-card);
-  background: linear-gradient(90deg, var(--fill-2), var(--fill), var(--fill-2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
+/* The loading outline has its styles in index.html, to show before this file. */
 
 /* iPad and desktop. The tab bar becomes a floating glass sidebar, the way
    iPadOS turns a tab bar into a sidebar when there is room for one. */
