@@ -15,7 +15,7 @@ test('the refresh completes and writes both files', () => {
   assert.deepEqual(data.problems, [])
   assert.deepEqual(run.stamp, { generatedAt: data.generatedAt })
   assert.equal(data.generatedAt, '2026-11-03T16:00:00.000Z')
-  assert.match(run.githubOutput, /game_window=false\nhistory_changed=false/)
+  assert.match(run.githubOutput, /game_window=false\ngame_soon=true\nhistory_changed=false/)
 })
 
 test('both platforms load into the same shape', () => {
@@ -118,4 +118,5 @@ test('in the NFL playoffs the dashboard stays on the last week', () => {
   assert.equal(january.status, 0, january.log)
   assert.equal(january.data.week, 18)
   assert.deepEqual(january.data.laterSchedules, [], 'no regular season weeks are left to show')
+  assert.match(january.githubOutput, /game_soon=false/, 'the refreshes between games stop with the season')
 })

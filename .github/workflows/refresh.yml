@@ -2,12 +2,11 @@ name: Refresh and deploy dashboard
 
 on:
   schedule:
-    # GitHub delays scheduled runs when Actions is busy, and drops some outright.
-    # The busiest moments are the top and bottom of the hour, and on '0,30' this
-    # repo got 5 to 7 of its 48 daily runs, hours apart. Asking four times an hour
-    # on quiet minutes means more runs land, and a dropped one costs 15 minutes.
-    # On game days the next job below takes over. For a guaranteed schedule the
-    # rest of the week, see "Keeping the schedule on time" in the README.
+    # Actions is busiest at the top and bottom of the hour, so these runs avoid both.
+    # GitHub still starts only about 4 of the 96 a day, hours apart. During the season
+    # the next job below keeps the refreshes going, and this only has to start the
+    # first one, or another one after a failure. See "Keeping the schedule on time" in
+    # the README.
     - cron: '8,23,38,53 * * * *'
   # Also the endpoint an external scheduler calls, as described in the README.
   workflow_dispatch:
@@ -33,6 +32,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       game_window: ${{ steps.refresh.outputs.game_window }}
+      game_soon: ${{ steps.refresh.outputs.game_soon }}
       history_changed: ${{ steps.refresh.outputs.history_changed }}
       finished_at: ${{ steps.finished.outputs.at }}
     steps:
@@ -151,28 +151,27 @@ jobs:
           fi
           git push origin "$commit:refs/heads/pick-history"
 
-  # Game day mode. GitHub starts scheduled runs hours apart when Actions is busy,
-  # which is fine on a Tuesday and useless on a Sunday. From eight hours before a
-  # kickoff until the game ends, each run waits eight minutes and starts the next
-  # one itself, so scores and inactives land about every ten minutes. Outside that
-  # window this job is skipped and the schedule above takes over again.
+  # GitHub starts scheduled runs hours apart, so during the season each run starts
+  # the next one itself. From eight hours before a kickoff until the game ends it
+  # waits eight minutes first, so scores and inactives land about every ten minutes.
+  # Between games it waits an hour. Outside the season this job is skipped, and the
+  # schedule above is on its own.
   #
-  # The eight minutes are the wait timer on the refresh-delay environment, which
-  # holds the job before it gets a machine, so nothing runs while it waits. Without
-  # that timer the job still waits, but on a runner, as "Game day mode" in the
-  # README explains.
+  # The waits are wait timers on the refresh-delay and refresh-hourly environments,
+  # which hold the job before it gets a machine, so nothing runs while it waits. The
+  # README says how to set them, and what this job does without them.
   #
   # Events caused by the workflow's own token normally start nothing, and
   # workflow_dispatch is one of the two exceptions GitHub makes.
   next:
     needs: [build, deploy]
-    if: needs.build.outputs.game_window == 'true' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.game_soon == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       actions: write
     environment:
-      name: refresh-delay
+      name: ${{ needs.build.outputs.game_window == 'true' && 'refresh-delay' || 'refresh-hourly' }}
       # Keeps these waits out of the repository's list of deployments.
       deployment: false
     steps:
@@ -180,10 +179,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          GAME_WINDOW: ${{ needs.build.outputs.game_window }}
           FINISHED_AT: ${{ needs.build.outputs.finished_at }}
         run: |
-          # Nothing is left to wait for once the environment's timer has run. If
-          # the timer was never set up, this keeps the refreshes eight minutes apart.
+          # Between games the refresh-hourly timer has held this job for an hour. If less
+          # than half an hour passed, nobody set it. Sleeping here instead would keep a
+          # runner busy all week, so the job stops and leaves it to GitHub's schedule.
+          waited=$(($(date +%s) - ${FINISHED_AT:-$(date +%s)}))
+          if [ "$GAME_WINDOW" != "true" ] && [ "$waited" -lt 1800 ]; then
+            echo "The refresh-hourly environment has no wait timer, so GitHub's schedule starts the next refresh."
+            exit 0
+          fi
+          # Nothing is left to wait for once the environment's timer has run. If the
+          # refresh-delay timer was never set, this keeps the refreshes eight minutes apart.
           left=$((${FINISHED_AT:-$(date +%s)} + 480 - $(date +%s)))
           if [ "$left" -gt 0 ]; then
             echo "The refresh-delay environment has no wait timer, so this waits $left seconds on a runner."

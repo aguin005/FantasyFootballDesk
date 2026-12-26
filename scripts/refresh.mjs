@@ -14,6 +14,7 @@ import {
   loadByeWeeks,
   attachGame,
   attachNextGame,
+  gameSoon,
   inGameWindow,
   seasonWeek,
   weekFinished,
@@ -293,10 +294,11 @@ async function main() {
   console.log(pin ? 'Locked the published dashboard with your PIN' : 'SITE_PIN is not set, so the published dashboard is readable by anyone')
   await fs.writeFile(STAMP, `${JSON.stringify({ generatedAt: current.generatedAt })}\n`)
 
-  // The workflow reads this to decide whether to queue the next run itself.
+  // The workflow reads these to decide whether to queue the next run itself, and when.
   const gameWindow = inGameWindow(schedule)
+  const soon = gameSoon(schedule) || gameSoon(nextSchedule)
   if (process.env.GITHUB_OUTPUT) {
-    await fs.appendFile(process.env.GITHUB_OUTPUT, `game_window=${gameWindow}\nhistory_changed=${historyChanged}\n`)
+    await fs.appendFile(process.env.GITHUB_OUTPUT, `game_window=${gameWindow}\ngame_soon=${soon}\nhistory_changed=${historyChanged}\n`)
   }
   if (gameWindow) console.log('Games are on or about to start, so the workflow will run again in about 10 minutes')
 

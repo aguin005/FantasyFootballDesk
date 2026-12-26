@@ -20,6 +20,9 @@ const GAME_OVER_MS = 4 * 60 * 60 * 1000
 // seven hours apart. Three hours missed the first kickoff in 12 of the 22 game
 // windows from November 12 to December 25, 2026, inactives included.
 const PREGAME_MS = 8 * 60 * 60 * 1000
+// Longer than every break between game days since 2002, so this ends only with the
+// season.
+const SOON_MS = 7 * 24 * 60 * 60 * 1000
 
 // nflverse uses a few abbreviations that differ from ESPN's.
 const ALIASES = { LA: 'LAR', WAS: 'WSH', JAC: 'JAX', SD: 'LAC', OAK: 'LV', STL: 'LAR' }
@@ -160,9 +163,21 @@ export function weekFinished(schedule, now = Date.now()) {
  * on GitHub's schedule, which runs hours apart when Actions is busy.
  */
 export function inGameWindow(schedule, now = Date.now()) {
+  return nearKickoff(schedule, PREGAME_MS, now)
+}
+
+/**
+ * True from seven days before any kickoff in this schedule until that game is over.
+ * The workflow then refreshes every hour between games, and stops with the season.
+ */
+export function gameSoon(schedule, now = Date.now()) {
+  return nearKickoff(schedule, SOON_MS, now)
+}
+
+function nearKickoff(schedule, before, now) {
   return [...schedule.values()].some((game) => {
     const kickoff = Date.parse(game.kickoffISO)
-    return Number.isFinite(kickoff) && now >= kickoff - PREGAME_MS && now <= kickoff + GAME_OVER_MS
+    return Number.isFinite(kickoff) && now >= kickoff - before && now <= kickoff + GAME_OVER_MS
   })
 }
 
