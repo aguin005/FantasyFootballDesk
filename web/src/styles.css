@@ -1378,6 +1378,23 @@ a.row:active {
   z-index: 60;
 }
 
+/* While it slides away, the page behind takes taps again, except right where the
+   finger was: the second tap of a double tap on Close must not press whatever
+   lies under it. */
+.sheet-layer:not(.is-open) {
+  pointer-events: none;
+}
+
+.sheet-layer:not(.is-open)::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--finger-x, -99px) - 40px);
+  top: calc(var(--finger-y, -99px) - 40px);
+  width: 80px;
+  height: 80px;
+  pointer-events: auto;
+}
+
 .sheet-backdrop {
   position: absolute;
   inset: 0;

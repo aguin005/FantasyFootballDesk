@@ -45,11 +45,13 @@ export default function Sheet({ open, onClose, labelledBy, side = false, childre
     }
   }, [mounted, open])
 
+  // Tied to open rather than mounted, so the page scrolls again while the sheet
+  // slides away, and a second sheet opened meanwhile keeps the page locked.
   useEffect(() => {
-    if (!mounted) return undefined
+    if (!open) return undefined
     document.body.classList.add('is-locked')
     return () => document.body.classList.remove('is-locked')
-  }, [mounted])
+  }, [open])
 
   useEffect(() => {
     if (visible) {
@@ -95,12 +97,18 @@ export default function Sheet({ open, onClose, labelledBy, side = false, childre
     if (distance > DISMISS_PX || velocity > DISMISS_VELOCITY) onClose()
   }
 
+  // Where the finger last lifted: a closing sheet still stops a second tap there.
+  const rememberFinger = (event) => {
+    event.currentTarget.style.setProperty('--finger-x', `${event.clientX}px`)
+    event.currentTarget.style.setProperty('--finger-y', `${event.clientY}px`)
+  }
+
   const className = ['sheet', 'glass', 'glass-strong', side && 'is-side', dragging && 'is-dragging']
     .filter(Boolean)
     .join(' ')
 
   return (
-    <div className={visible ? 'sheet-layer is-open' : 'sheet-layer'}>
+    <div className={visible ? 'sheet-layer is-open' : 'sheet-layer'} onPointerUpCapture={rememberFinger}>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
       <div
         className={className}
