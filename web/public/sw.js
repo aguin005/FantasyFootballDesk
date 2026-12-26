@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  if (/\/data\/dashboard[^/]*\.json$/.test(url.pathname)) return event.respondWith(dataIfChanged(event, url))
 
   if (url.pathname.includes('/assets/')) {
     event.respondWith(cacheFirst(request, url))
@@ -103,4 +104,30 @@ async function networkFirst(event, url) {
   // Keeps the worker alive until the slow answer has been cached.
   event.waitUntil(fresh.catch(() => {}))
   return Promise.race([fresh.catch(() => hit), new Promise((resolve) => setTimeout(() => resolve(hit), PAGE_WAIT_MS))])
+}
+
+/**
+ * The data, sent only if it changed. The host gets the tag it gave the saved copy,
+ * and if its file still has that tag it can answer 304 without the file, so the
+ * page gets the saved copy. A host that does not do this sends the file as always.
+ */
+async function dataIfChanged(event, url) {
+  const { request } = event
+  const cache = await caches.open(CACHE)
+  const saved = await cache.match(url.origin + url.pathname).catch(() => null)
+  const tag = saved?.headers.get('etag')
+  // The app adds "changed" when it already knows of newer data, so a host that
+  // kept the tag of the old file cannot hold the app on it.
+  if (!tag || request.mode === 'navigate' || url.searchParams.has('changed')) return networkFirst(event, url)
+
+  const asking = new Request(request, { cache: 'no-store', headers: { 'If-None-Match': tag } })
+  const response = await networkFirst({ request: asking }, url)
+  if (response.status !== 304) return response
+  try {
+    await saved.clone().json()
+    return saved
+  } catch {
+    // The saved copy cannot be read, so the file is needed after all.
+    return networkFirst(event, url)
+  }
 }
