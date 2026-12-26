@@ -7,6 +7,8 @@ import { NOW, ROOT, dashboard, playwright, sealedDashboard } from './helpers.mjs
 const DIST = path.join(ROOT, 'dist')
 // The worker with its wait before saving fonts cut short, so the suite need not sit through it.
 const WORKER = fs.readFileSync(path.join(ROOT, 'web/public/sw.js'), 'utf8').replace('FONTS_WAIT_MS = 5000', 'FONTS_WAIT_MS = 100')
+// The same worker on visits that all end before that wait does.
+const SHORT_VISITS = WORKER.replace('FONTS_WAIT_MS = 100', 'FONTS_WAIT_MS = 600000')
 const FIRST_WORKER = fs.readFileSync(path.join(ROOT, 'test/browser/first-sw.js'), 'utf8')
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json' }
 // The worker's own wait for a page it cannot open at once.
@@ -66,6 +68,8 @@ async function host() {
 export default async function run(browser) {
   const { devices } = playwright()
   const data = dashboard()
+  const assetsOf = (files) => [...files.keys()].filter((name) => name.startsWith('/assets/')).sort()
+  const isFont = (name) => name.endsWith('.woff2')
 
   /** One phone and one host. launch() opens the app the way its icon does. */
   async function scenario(name, first, steps) {
@@ -88,12 +92,17 @@ export default async function run(browser) {
         return { page, ms: Date.now() - started, build: await phone.build() }
       },
       build: () => page.evaluate(() => Number(document.documentElement.dataset.build)),
-      /** Waits until the page saved for the next launch is this build, whole. */
-      async saved(build) {
+      /** Waits until the page saved for the next launch is this build. */
+      async pageSaved(build) {
         await phone.until(async (name) => {
           const html = await (await caches.match('./'))?.text()
           return Boolean(html?.includes(name) && (await caches.match('./?latest')))
         }, `build00${build}.js`)
+      },
+      /** And until it is whole, with its fonts, which can be saved after the page. */
+      async saved(build) {
+        await phone.pageSaved(build)
+        await phone.until(async (fonts) => (await Promise.all(fonts.map((name) => caches.match(name)))).every(Boolean), assetsOf(site.files).filter(isFont))
       },
       /** Polls an async check in the page, whose answer waitForFunction would not wait for. */
       async until(check, arg) {
@@ -119,7 +128,6 @@ export default async function run(browser) {
       site.close()
     }
   }
-  const assetsOf = (files) => [...files.keys()].filter((name) => name.startsWith('/assets/')).sort()
 
   await scenario('stalled and offline launches', deploy(1), async ({ site, launch, saved, assets }) => {
     await launch()
@@ -136,6 +144,49 @@ export default async function run(browser) {
     site.stalled = () => false
     site.down = true
     assert.equal((await launch()).build, 1, 'opens offline')
+  })
+
+  await scenario('visits too short for the fonts', deploy(1, { worker: SHORT_VISITS }), async ({ site, launch, pageSaved, until, assets }) => {
+    // The page asks for a font too, and whether the worker sees that is a race.
+    site.broken = isFont
+    await launch()
+    await pageSaved(1)
+    assert.deepEqual(await assets(), assetsOf(site.files).filter((name) => !isFont(name)))
+    await launch()
+
+    site.stalled = () => true
+    const stalled = await launch()
+    assert.ok(stalled.ms < PAGE_WAIT_MS, `the next launch opens without waiting, took ${stalled.ms} ms`)
+    const faces = await stalled.page.evaluate(() => [...document.fonts].map(({ display, status }) => [display, status]))
+    assert.ok(faces.length && faces.every(([display, status]) => display === 'swap' && status !== 'loaded'), 'with its text in the system font meanwhile')
+    site.stalled = () => false
+    site.down = true
+    assert.equal((await launch()).build, 1, 'and offline')
+    site.down = false
+
+    // A deploy between two such visits is not saved, so it opens from the network.
+    site.files = deploy(2, { worker: SHORT_VISITS })
+    assert.equal((await launch()).build, 1)
+    await until(async () => !(await caches.match('./?latest')))
+    assert.equal((await launch()).build, 2, 'a build that was seen but not saved is not put off again')
+    site.down = true
+    assert.equal((await launch()).build, 1, 'and the first one still opens offline')
+  })
+
+  await scenario('fonts saved on a later visit', deploy(1), async ({ site, launch, pageSaved, saved, until, assets }) => {
+    // A build from before, whose files go once the page is saved whole.
+    site.broken = isFont
+    const { page } = await launch()
+    await page.evaluate(async () => (await caches.open('league-desk-v1')).put('/assets/index-build000.js', new Response('old')))
+    await pageSaved(1)
+    await launch()
+    assert.ok((await assets()).includes('/assets/index-build000.js'))
+    site.broken = () => false
+    // The page is saved and the latest, so only the launch itself can bring the fonts.
+    await launch()
+    await saved(1)
+    await until(async () => !(await caches.match('/assets/index-build000.js')))
+    assert.deepEqual(await assets(), assetsOf(site.files))
   })
 
   await scenario('new deploys', deploy(1), async ({ site, launch, saved, until, assets, build }) => {
