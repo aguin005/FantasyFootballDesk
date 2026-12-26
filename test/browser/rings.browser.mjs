@@ -35,6 +35,15 @@ export default async function run(browser) {
     await page.waitForTimeout(700)
     assert.deepEqual(await activity(page), { frames: 0, draws: 0 }, `nothing runs ${when}`)
   }
+  // Waits for a quiet moment however long the machine takes to reach one.
+  const stops = async (page, when) => {
+    let seen
+    for (let tries = 0; tries < 15; tries++) {
+      seen = await activity(page)
+      if (!seen.frames && !seen.draws) return
+    }
+    assert.fail(`the loop stops ${when}, not ${JSON.stringify(seen)}`)
+  }
 
   const { context, page } = await open(browser, dashboard(), { errors })
   await moving(page, 'at rest')
@@ -45,6 +54,12 @@ export default async function run(browser) {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(650)
   await moving(page, 'once the sheet closes')
+
+  // The mask has faded the rings out 424 px down the page, so the loop ends there too.
+  await page.evaluate(() => scrollTo(0, 400))
+  await moving(page, 'while their last rows are on screen')
+  await page.evaluate(() => scrollTo(0, 430))
+  await stops(page, 'once their last visible row has scrolled away')
 
   await page.evaluate(() => scrollTo(0, 1400))
   await stopped(page, 'while the rings are scrolled away')
