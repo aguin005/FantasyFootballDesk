@@ -367,7 +367,7 @@ const routes = [
   ['api.open-meteo.com/v1/forecast', forecast],
   ['players/players.csv', playersCsv, 'text'],
   ['stats_player_week_2026.csv', weeklyCsv, 'text'],
-  ['site.api.espn.com/apis/site/v2/sports/football/nfl/injuries', { injuries: [{ injuries: [{ athlete: { id: '11003' }, status: 'Out', shortComment: 'Ankle' }] }] }],
+  ['site.api.espn.com/apis/site/v2/sports/football/nfl/injuries', { injuries: [{ injuries: [{ athlete: { displayName: 'James Cook', links: [{ href: 'https://www.espn.com/nfl/player/_/id/11003/james-cook' }] }, status: 'Out', shortComment: 'Ankle' }] }] }],
   ['site.api.espn.com', {
     articles: [{ headline: 'Allen sharp in practice', description: 'Full go.', published: new RealDate(NOW - 3600e3).toISOString(), links: { web: { href: 'https://espn.example/allen' } }, categories: [{ athleteId: 11001 }] }]
   }],
