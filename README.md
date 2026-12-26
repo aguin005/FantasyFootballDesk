@@ -563,22 +563,20 @@ week, and `stamp.json`, which holds only the time of the last refresh.
 
 GitHub treats a workflow schedule as a request rather than a promise. When Actions is busy it starts
 scheduled runs late and drops some entirely, and the busiest moments are the top and bottom of every
-hour. Scheduled on `0,30`, this repo got 5 to 7 of its 48 daily runs in September 2026, with gaps of
-up to eight hours.
+hour. The workflow asks at minutes 8, 23, 38, and 53, which are quiet, and still gets only about 4 of
+those 96 runs a day, hours apart.
 
-The workflow now asks at minutes 8, 23, 38, and 53. Those are quiet minutes, so more of the runs
-land, and a dropped run costs 15 minutes instead of 30. Each run takes under a minute, and Actions
-minutes are free on public repositories, so the extra runs cost nothing.
-
-That made little difference in practice. On September 29, the day after the change, scheduled runs
-still landed 5 and 6.5 hours apart.
+So during the season each run starts the next one itself, about every ten minutes around games and
+every hour between them. Both use a timer that you set once, as described below. GitHub's schedule
+only has to start the first run, or another one after a failure. Each run takes under a minute, and
+Actions minutes are free on public repositories, so the extra runs cost nothing.
 
 ### Game day mode
 
 Around kickoff the workflow stops waiting on GitHub's schedule. When a run finds a game within eight
 hours of starting or still being played, a final job waits eight minutes and then starts the next
 run itself, so scores, inactives, and injury news land about every ten minutes until the last game of
-the day ends. After that the job is skipped and the regular schedule takes over.
+the day ends. After that the hourly refreshes below take over.
 
 - **Why this is allowed:** events caused by the workflow's own token normally start nothing, and
   `workflow_dispatch` is one of the two exceptions GitHub makes. The job needs the `actions: write`
@@ -594,16 +592,30 @@ the day ends. After that the job is skipped and the regular schedule takes over.
   to about 43 hours in a week with one Thursday, Sunday, and Monday slate, and its log says so. On a
   private repository that would use up the free minutes quickly, so delete the `next` job there and
   use the outside trigger below.
-- **How it starts:** the loop starts with the first run that lands inside a window, so on a slow day
-  the first refresh after kickoff can still be late. The outside trigger below closes that gap.
+- **How it starts:** the loop starts with the first run that lands inside a window. The hourly
+  refreshes below bring one within an hour. Without them the first refresh after kickoff can still be
+  late on a slow day.
 
 From three hours before a kickoff the app expects a refresh every ten minutes. If half an hour passes
 without one, it says so, and the next scheduled run restarts the loop.
 
-### An outside trigger for the rest of the week
+### Every hour between games
 
-For a schedule you can count on every day, have an outside service start the workflow instead of
-GitHub's scheduler. cron-job.org is free and works well.
+From a week before the first kickoff until the last game of the season ends, the same job waits an
+hour between games and then starts the next run.
+
+- **Setup, once:** go to Settings, then Environments, open `refresh-hourly` (or create it with that
+  exact name), tick **Wait timer**, enter 60, and save. Nothing runs during that hour either.
+- **Without that step:** the job sees that no time has passed and stops within seconds, so refreshes
+  between games come only when GitHub's schedule starts one.
+- **To switch it off:** untick the wait timer and save. Game days keep their pace.
+- **After a failed refresh:** the loop ends, and GitHub's next scheduled run starts it again.
+
+### An outside trigger
+
+With the hourly timer set, most people can skip this. It still helps on a private repository, where
+most GitHub plans have no wait timers, or if you want the next refresh within minutes after one fails.
+An outside service then starts the workflow as well. cron-job.org is free and works well.
 
 1. On GitHub, go to Settings, then Developer settings, then Personal access tokens, then
    Fine-grained tokens, and generate a new one. Under Repository access pick only this repository.
