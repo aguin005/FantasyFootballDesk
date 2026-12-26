@@ -48,6 +48,9 @@ async function run(...tries) {
     setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms)
     return controller.signal
   })
+  // The clock runs on while a file is read or written, so a slow disk would count as
+  // waiting on the host. Done at once, they take none of its time.
+  for (const name of ['stat', 'readFile', 'mkdir', 'writeFile']) mock.method(fs.promises, name, async (...args) => fs[`${name}Sync`](...args))
   try {
     let done = false
     const result = loadForecasts([schedule]).finally(() => { done = true })
