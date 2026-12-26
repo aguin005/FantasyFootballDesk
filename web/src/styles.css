@@ -1410,6 +1410,15 @@ a.row:active {
   opacity: 1;
 }
 
+/* How far a drag has moved the sheet. Only the sheet itself reads it, so nothing
+   inside inherits it: otherwise every element in there is restyled on each move.
+   A browser without @property skips this rule and drags the same, only slower. */
+@property --drag {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .sheet {
   position: absolute;
   left: 8px;
