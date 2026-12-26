@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { DATA_FILE } from '../../web/src/lib/dataFile.js'
 import { timedFetch } from './http.mjs'
 
-const LOCAL = path.resolve('web/public/data/dashboard.json')
+const LOCAL = path.resolve('web/public/data', DATA_FILE)
 const CARRY_FORWARD_MS = 24 * 60 * 60 * 1000
 
 const SEVERITY = { OUT: 4, IR: 4, SUSPENDED: 4, DOUBTFUL: 3, QUESTIONABLE: 2, PUP: 4 }
@@ -30,7 +31,7 @@ export async function loadPrevious(siteUrl) {
   if (!url) return null
 
   try {
-    const response = await timedFetch(`${url}data/dashboard.json?t=${Date.now()}`)
+    const response = await timedFetch(`${url}data/${DATA_FILE}?t=${Date.now()}`)
     if (!response.ok) return null
     console.log(`Comparing against the copy already published at ${url}`)
     return await response.json()

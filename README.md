@@ -140,6 +140,10 @@ moment later, so there is no loading screen after the first visit. While it is o
 for a newer refresh every minute by itself, and you can still pull down from the top of any screen,
 the same gesture as any iOS list.
 
+The app itself also opens from the saved copy, without waiting for the network. A new version is
+downloaded in the background and shows up the next time you open the app, or when you come back to
+it after five minutes or more away.
+
 With a PIN set, the first visit on each phone asks for it, and the phone remembers it after that.
 
 A phone keeps the icon it was added with. When the icon changes, remove the app from the Home
@@ -184,6 +188,8 @@ web/src/
   lib/weather.js         game weather in words, and when it is strong enough to matter
   lib/contours.js        the contour rings, plain math shared by the screen and the app icon
   lib/lock.js            the PIN lock: the key from your PIN, and sealing and opening the data
+  lib/dataFile.js        the data file's name, and when to change it
+  lib/newBuild.js        moves the app on to a new build once the service worker has saved it
   lib/pinGuard.js        wrong PIN lockouts on each device
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
@@ -649,6 +655,9 @@ Actions the checkout is clean, so the script fetches the copy already deployed t
 which it works out from `GITHUB_REPOSITORY`. Nothing is committed back to the repo, and
 `dashboard.json` is gitignored so a stale copy can never end up in the checkout and pose as the
 previous run.
+
+When a change to that file would break an app version already on a phone, rename it in
+`web/src/lib/dataFile.js` in the same commit. The first run after that has nothing to compare with.
 
 Changes stay on the board for 24 hours. A refresh every 15 minutes would otherwise clear the list
 long before you opened it, and the script has no way to know when you last looked.
