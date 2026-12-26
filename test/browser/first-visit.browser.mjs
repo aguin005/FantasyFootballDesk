@@ -49,8 +49,11 @@ export default async function run(browser) {
   })
 
   await scenario('a newer copy saved meanwhile', data, async ({ site, open }) => {
-    site.hold = (pathname, body) => body === JSON.stringify(data)
+    // The worker waits until the first tab has asked, so that request never goes through it.
+    site.hold = (pathname, body) => pathname === '/sw.js' || body === JSON.stringify(data)
     const slow = await open(null)
+    await until(() => site.log.some(({ pathname }) => pathname === DATA), 'the first tab to ask')
+    site.hold = (pathname, body) => body === JSON.stringify(data)
     await controlled(slow)
     // A second tab gets the newer data through the worker, which saves it.
     site.data = newer
