@@ -91,6 +91,43 @@ export default async function run(browser) {
     await context.close()
   }
 
+  // Where the key cannot be stored, the PIN lasts for the visit: a refresh does not ask again.
+  for (const [storage, broken] of [
+    ['full', ['setItem']],
+    ['off', ['getItem', 'setItem', 'removeItem']]
+  ]) {
+    const { context, page } = await open(browser, data, { errors, stamp, ready: '.pin' })
+    await context.addInitScript((methods) => {
+      for (const method of methods) {
+        Storage.prototype[method] = () => {
+          throw new DOMException('no storage', 'QuotaExceededError')
+        }
+      }
+    }, broken)
+    await page.reload()
+    await page.locator('.pin').waitFor()
+    await tap(page, PIN)
+    await page.locator('.large-title').waitFor()
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await page.locator('.toast, .pin').first().waitFor()
+    assert.equal(await page.locator('.pin').count(), 0, `storage ${storage}: a refresh keeps the app open`)
+    await page.locator('.toast', { hasText: 'Already up to date' }).waitFor()
+
+    // Locking still works, and the next visit asks for the PIN.
+    await page.getByRole('button', { name: 'Lock this device' }).click()
+    await page.locator('.pin').waitFor()
+    const again = page.waitForResponse('**/data/dashboard.json*')
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await again
+    await page.waitForTimeout(300)
+    assert.equal(await page.locator('.large-title').count(), 0, `storage ${storage}: a refresh does not unlock it`)
+    await tap(page, PIN)
+    await page.locator('.large-title').waitFor()
+    await page.reload()
+    await page.locator('.pin').waitFor()
+    await context.close()
+  }
+
   // Without a PIN set, the dashboard opens as it always did, with no lock button.
   {
     const { context, page } = await open(browser, dashboard(), { errors })
