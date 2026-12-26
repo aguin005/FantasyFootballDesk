@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parseCSV, toNumber } from './csv.mjs'
+import { COMMA, NEWLINE, QUOTE, RETURN, parseCSV, toNumber } from './csv.mjs'
 import { timedFetch } from './http.mjs'
 
 const RELEASES = 'https://github.com/nflverse/nflverse-data/releases/download'
@@ -25,7 +25,7 @@ export async function loadUsage(season) {
     const [weekly, snaps, depth] = await Promise.all([
       loadSeasonCSV('stats_player', `stats_player_week_${season}.csv`, season),
       loadSeasonCSV('snap_counts', `snap_counts_${season}.csv`, season),
-      loadSeasonCSV('depth_charts', `depth_charts_${season}.csv`, season)
+      loadSeasonCSV('depth_charts', `depth_charts_${season}.csv`, season, loadDepthCharts)
     ])
 
     const stale = weekly.usedSeason !== season || snaps.usedSeason !== season
@@ -142,7 +142,7 @@ function headline(values, stale) {
  * Depth charts are published before week one, which makes them the only role signal
  * that exists in September. pos_rank 1 is the starter at that spot.
  */
-function applyDepth(usage, rows) {
+export function applyDepth(usage, rows) {
   const latest = new Map()
   for (const row of rows) {
     if (!row.espn_id) continue
@@ -167,6 +167,57 @@ function applyDepth(usage, rows) {
 }
 
 const FANTASY_DEPTH_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'PK'])
+
+/**
+ * The depth chart rows applyDepth can use, in file order. The file holds every
+ * chart published this season, close to a million rows by December, and building
+ * them all held the refresh up for seconds. This walks the raw bytes instead,
+ * looks at the position first, and builds a row only for a fantasy player with no
+ * newer row already read. A file with quotes, carriage returns or a missing
+ * column goes through the full reader.
+ */
+export function depthRows(bytes) {
+  const headerEnd = bytes.indexOf(NEWLINE)
+  const header = bytes.toString('utf8', 0, Math.max(headerEnd, 0)).split(',')
+  // The last of a repeated column wins, as it does in parseCSV.
+  const [dt, espnId, pos, rank] = ['dt', 'espn_id', 'pos_abb', 'pos_rank'].map((name) => header.lastIndexOf(name))
+  if (Math.min(dt, espnId, pos, rank) < 0 || bytes.includes(QUOTE) || bytes.includes(RETURN)) {
+    return parseCSV(bytes.toString())
+  }
+
+  const rows = []
+  const newest = new Map()
+  // Where each field of the current line starts.
+  const starts = new Int32Array(header.length + 1)
+  const field = (index) => bytes.toString('utf8', starts[index], starts[index + 1] - 1)
+
+  let end
+  for (let start = headerEnd + 1; start < bytes.length; start = end + 1) {
+    end = bytes.indexOf(NEWLINE, start)
+    if (end < 0) end = bytes.length
+
+    // The position sits near the end of the line, so count back to it. On a line
+    // with the wrong number of fields this can land elsewhere, and the count below
+    // drops that line anyway.
+    let to = end
+    for (let left = header.length - 1 - pos; left > 0 && to > start; ) if (bytes[--to] === COMMA) left--
+    let from = to
+    while (from > start && bytes[from - 1] !== COMMA) from--
+    if (!FANTASY_DEPTH_POSITIONS.has(bytes.toString('utf8', from, to))) continue
+
+    let count = 1
+    starts[0] = start
+    for (let i = start; i < end; i++) if (bytes[i] === COMMA) starts[count++] = i + 1
+    if (count !== header.length) continue
+    starts[count] = end + 1
+
+    const row = { dt: field(dt), espn_id: field(espnId), pos_abb: field(pos), pos_rank: field(rank) }
+    if (toNumber(row.pos_rank) == null || row.dt < newest.get(row.espn_id)) continue
+    newest.set(row.espn_id, row.dt)
+    rows.push(row)
+  }
+  return rows
+}
 
 function groupByPlayer(rows, resolveId) {
   const byPlayer = new Map()
@@ -195,13 +246,13 @@ function round(value) {
 }
 
 /** Falls back to last season when this season's file does not exist yet. */
-async function loadSeasonCSV(tag, filename, season) {
+async function loadSeasonCSV(tag, filename, season, load = loadCSV) {
   try {
-    return { rows: await loadCSV(`${tag}/${filename}`, filename), usedSeason: season }
+    return { rows: await load(`${tag}/${filename}`, filename), usedSeason: season }
   } catch (error) {
     const previous = Number(season) - 1
     const fallback = filename.replace(String(season), String(previous))
-    const rows = await loadCSV(`${tag}/${fallback}`, fallback)
+    const rows = await load(`${tag}/${fallback}`, fallback)
     return { rows, usedSeason: previous }
   }
 }
@@ -224,12 +275,22 @@ export function loadCSV(assetPath, label) {
 }
 
 async function readCSV(assetPath, label) {
+  return parseCSV((await readAsset(assetPath, label)).toString())
+}
+
+// Kept out of the shared reads above, since these are not all of the file's rows.
+async function loadDepthCharts(assetPath, label) {
+  return depthRows(await readAsset(assetPath, label))
+}
+
+/** The file's bytes, from the day old cache when there is one. */
+async function readAsset(assetPath, label) {
   const cacheKey = path.join(CACHE_DIR, `nflverse-${assetPath.replace(/\//g, '-')}`)
 
   try {
     const stat = await fs.stat(cacheKey)
     if (Date.now() - stat.mtimeMs < ONE_DAY_MS) {
-      return parseCSV(await fs.readFile(cacheKey, 'utf8'))
+      return await fs.readFile(cacheKey)
     }
   } catch {
     // No cache yet.
@@ -243,10 +304,10 @@ async function readCSV(assetPath, label) {
   )
   if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`)
 
-  const text = await response.text()
+  const bytes = Buffer.from(await response.text())
   await fs.mkdir(CACHE_DIR, { recursive: true })
-  await fs.writeFile(cacheKey, text)
-  return parseCSV(text)
+  await fs.writeFile(cacheKey, bytes)
+  return bytes
 }
 
 /** Human readable notes for the dashboard, only when the numbers say something. */
