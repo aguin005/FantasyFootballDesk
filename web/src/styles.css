@@ -2735,6 +2735,7 @@ a.row:active {
   color: inherit;
 }
 
+.playoff .prep-meter,
 .playoff .prep-chance-note {
   display: block;
 }
