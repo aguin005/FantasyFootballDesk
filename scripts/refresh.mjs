@@ -22,6 +22,7 @@ import {
 import { addByeOptions, laterWeeks } from './lib/byes.mjs'
 import { addWeather, loadForecasts } from './lib/weather.mjs'
 import { playoffPicture } from './lib/playoffs.mjs'
+import { DATA_FILE } from '../web/src/lib/dataFile.js'
 import { isPin, isSealed, openWithPin, seal, siteSalt } from '../web/src/lib/lock.js'
 import { lockPicks, pickReport, readHistory, recordWeek, statsId, weeksToRecord, writeHistory } from './lib/picks.mjs'
 import { buildDepth, findOpportunities, openingCandidates } from './lib/opportunity.mjs'
@@ -31,7 +32,7 @@ import { fetchFeeds, buildRosterIndex, matchToRoster, foldEspnNews, mergeNews } 
 import { fetchSocial } from './lib/social.mjs'
 import { buildFreeAgentPool, collectMentions, consensusForLeague } from './lib/consensus.mjs'
 
-const OUTPUT = path.resolve('web/public/data/dashboard.json')
+const OUTPUT = path.resolve('web/public/data', DATA_FILE)
 // A few bytes saying when the data was generated. The open app checks it every
 // minute and only downloads the full file when this has changed.
 const STAMP = path.resolve('web/public/data/stamp.json')

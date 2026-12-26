@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DATA_FILE } from './dataFile.js'
 import { fromBase64, isSealed, open, openWithPin, toBase64 } from './lock.js'
+import { reloadOnce } from './newBuild.js'
 
-const DATA_URL = `${import.meta.env.BASE_URL}data/dashboard.json`
+const DATA_URL = `${import.meta.env.BASE_URL}data/${DATA_FILE}`
 const STAMP_URL = `${import.meta.env.BASE_URL}data/stamp.json`
 // The key made from your PIN, kept on this device once you have entered it.
 const KEY_STORE = 'league-desk:key'
@@ -46,6 +48,8 @@ export function useDashboard() {
 
     inFlight.current = fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' })
       .then(async (response) => {
+        // The first load of a visit finding no file may be an old build after a rename.
+        if (response.status === 404 && !lastFetch.current) reloadOnce()
         if (!response.ok) throw loadError(response.status === 404 ? 'missing' : 'server', response.status)
         try {
           return await response.json()

@@ -144,11 +144,12 @@ async function hasAll(cache, urls) {
  * Every deploy that changes the code names its files with a new hash, and the
  * old ones would otherwise stay in the cache for good. They go on the first launch
  * that finds the saved page unchanged, not when a new page is saved, since the
- * page on screen at that moment is still the old build.
+ * page on screen at that moment is still the old build. Another copy of this app on
+ * the same site shares the cache, so only files under this one's address go.
  */
 async function dropOlderBuilds(cache, assets) {
   for (const { url } of await cache.keys()) {
-    if (url.includes('/assets/') && !assets.includes(url)) await cache.delete(url)
+    if (url.startsWith(`${PAGE}assets/`) && !assets.includes(url)) await cache.delete(url)
   }
 }
 

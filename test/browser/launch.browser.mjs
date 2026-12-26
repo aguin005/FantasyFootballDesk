@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import { NOW, ROOT, dashboard, playwright } from './helpers.mjs'
+import { NOW, ROOT, dashboard, playwright, sealedDashboard } from './helpers.mjs'
 
 const DIST = path.join(ROOT, 'dist')
 // The worker with its wait before saving fonts cut short, so the suite need not sit through it.
@@ -15,9 +15,10 @@ const PAGE_WAIT_MS = 2500
 /**
  * The built app as deploy number build: the same files under new hashes, the way
  * vite names a build whose code, styles and font all changed. The script notes its
- * number on the page. before is code to run ahead of the app's.
+ * number on the page. before is code to run ahead of the app's, and dataFile the
+ * name it reads its data under.
  */
-function deploy(build, { before = '', worker = WORKER } = {}) {
+function deploy(build, { before = '', dataFile = 'dashboard.json', worker = WORKER } = {}) {
   const files = new Map()
   const rename = (text) => text.replace(/-[\w-]{8}\.(js|css|woff2)/g, `-build00${build}.$1`)
   for (const entry of fs.readdirSync(DIST, { recursive: true, withFileTypes: true })) {
@@ -25,7 +26,7 @@ function deploy(build, { before = '', worker = WORKER } = {}) {
     const file = path.join(entry.parentPath, entry.name)
     let body = fs.readFileSync(file)
     if (/index.*\.(html|js|css)$/.test(entry.name)) body = rename(String(body))
-    if (/^index.*\.js$/.test(entry.name)) body = `document.documentElement.dataset.build = ${build};${before}\n${body}`
+    if (/^index.*\.js$/.test(entry.name)) body = `document.documentElement.dataset.build = ${build};${before}\n${body.replace('dashboard.json', dataFile)}`
     files.set('/' + rename(path.relative(DIST, file)), body)
   }
   files.set('/', files.get('/index.html'))
@@ -35,14 +36,14 @@ function deploy(build, { before = '', worker = WORKER } = {}) {
 
 /** A host for one deploy at a time, over a connection that can stall or drop. */
 async function host() {
-  const site = { files: null, data: null, down: false, stalled: () => false, broken: () => false, requests: [] }
+  const site = { files: null, data: null, dataFile: 'dashboard.json', down: false, stalled: () => false, broken: () => false, requests: [] }
   const server = http.createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost')
     site.requests.push(pathname)
     if (site.down || site.broken(pathname)) return request.socket.destroy()
     if (site.stalled(pathname)) return
     let body = site.files.get(pathname)
-    if (pathname === '/data/dashboard.json') body = JSON.stringify(site.data)
+    if (pathname === `/data/${site.dataFile}`) body = JSON.stringify(site.data)
     if (pathname === '/data/stamp.json') body = JSON.stringify({ generatedAt: site.data.generatedAt })
     response.writeHead(body === undefined ? 404 : 200, {
       'content-type': TYPES[path.extname(pathname) || '.html'] || 'application/octet-stream',
@@ -149,13 +150,20 @@ export default async function run(browser) {
     site.files = deploy(4)
     assert.equal((await launch()).build, 2)
     await saved(4)
+    // Another copy of the app at another address on this host shares the cache.
+    const neighbour = '/other-copy/assets/index-build001.js'
+    await until(async (name) => {
+      await (await caches.open('league-desk-v1')).put(name, new Response('kept'))
+      return true
+    }, neighbour)
     site.down = true
     await launch()
     assert.equal(await build(), 4, 'the new build opens offline')
     site.down = false
     await launch()
-    await until(async () => (await (await caches.open('league-desk-v1')).keys()).filter((key) => key.url.includes('/assets/')).length === 5)
+    await until(async () => (await (await caches.open('league-desk-v1')).keys()).filter((key) => new URL(key.url).pathname.startsWith('/assets/')).length === 5)
     assert.deepEqual(await assets(), assetsOf(site.files), 'the older builds are gone')
+    await until(async (name) => Boolean(await caches.match(name)), neighbour)
 
     // Fresh data still comes from the network on a launch from the saved page.
     site.data = { ...data, week: 10 }
@@ -257,6 +265,53 @@ export default async function run(browser) {
     await launch().catch(() => {})
     assert.equal(site.requests.filter((name) => name === '/data/dashboard.json').length, 2, 'reloads once and stops')
   })
+
+  // The data moved to a new name because build 1 could not read it. Build 1 never
+  // sees it: it keeps its last copy, and goes for the new build once.
+  const pin = '482913'
+  for (const [what, file] of [
+    ['open', data],
+    ['locked', sealedDashboard(pin).data]
+  ]) {
+    await scenario(`a renamed data file, ${what}`, deploy(1), async ({ site, launch, saved, until, build }) => {
+      site.data = file
+      if (file === data) await launch()
+      else {
+        const { page } = await launch({ ready: '.pin' })
+        await page.keyboard.type(pin)
+        await page.locator('.large-title').waitFor()
+      }
+      await saved(1)
+      const second = await launch()
+      await second.page.waitForLoadState('networkidle')
+
+      // The data arrives before the new page does.
+      site.dataFile = 'dashboard-2.json'
+      const loads = () => site.requests.filter((name) => name === '/data/dashboard.json').length
+      const before = loads()
+      // The reload can replace the page while launch reads it.
+      await launch().catch(() => {})
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      assert.equal(await build(), 1, 'opens on its last copy')
+      assert.equal(loads() - before, 2, 'looks for the new build once and stops')
+      await until(() => Boolean(document.querySelector('.large-title')))
+      site.down = true
+      assert.equal((await launch()).build, 1, 'and offline too')
+      site.down = false
+    })
+    await scenario(`a renamed data file with its build, ${what}`, deploy(1), async ({ site, launch, saved }) => {
+      site.data = file
+      const { page } = await launch({ ready: file === data ? '.large-title' : '.pin' })
+      if (file !== data) await page.keyboard.type(pin)
+      await page.locator('.large-title').waitFor()
+      await saved(1)
+      await (await launch()).page.waitForLoadState('networkidle')
+      site.dataFile = 'dashboard-2.json'
+      site.files = deploy(2, { dataFile: 'dashboard-2.json' })
+      await launch({ ready: 'html[data-build="2"] .large-title' })
+      assert.ok(site.requests.includes('/data/dashboard-2.json'), 'on data only it reads')
+    })
+  }
 
   // Phones that have the app today run its first worker, with its cache.
   await scenario('upgrade from the first worker', deploy(1, { worker: FIRST_WORKER }), async ({ site, launch, saved, assets }) => {
