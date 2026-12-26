@@ -51,31 +51,66 @@ export function waves(values = [], seed = 'season') {
  * smoothed with Catmull-Rom splines. t is the time in seconds, depth runs from
  * 0 at the center ring to 1 at the outermost and sets how much it ripples.
  */
-export function ringPath(cx, cy, r, list, t = 0, depth = 0, { points = 72, squash = 1 } = {}) {
-  const coords = []
-  for (let i = 0; i < points; i++) {
-    const angle = (i / points) * Math.PI * 2
-    let offset = 0
-    for (const wave of list) offset += wave.amp * (0.4 + depth) * Math.sin(wave.k * angle + wave.phase + wave.speed * t + depth * 1.7)
-    const radius = r * (1 + offset)
-    coords.push([cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius * squash])
+export function ringPath(cx, cy, r, list, t = 0, depth = 0, options) {
+  return ringDrawer(list, options)(cx, cy, r, t, depth)
+}
+
+/**
+ * ringPath for drawing the same waves over and over: (cx, cy, r, t, depth) to
+ * path data. The angles never change, so their sines and cosines are worked out
+ * once. sin(a + b) = sin(a)cos(b) + cos(a)sin(b) then leaves two to work out
+ * per wave for each ring, instead of one per wave for every point.
+ */
+export function ringDrawer(list, { points = 72, squash = 1 } = {}) {
+  const angles = Array.from({ length: points }, (_, i) => (i / points) * Math.PI * 2)
+  const cos = angles.map(Math.cos)
+  const sin = angles.map(Math.sin)
+  const table = list.map(({ k }) => ({ sin: angles.map((angle) => Math.sin(k * angle)), cos: angles.map((angle) => Math.cos(k * angle)) }))
+  const offsets = new Float64Array(points)
+  const xs = new Float64Array(points)
+  const ys = new Float64Array(points)
+
+  return (cx, cy, r, t = 0, depth = 0) => {
+    offsets.fill(0)
+    list.forEach((wave, index) => {
+      const shift = wave.phase + wave.speed * t + depth * 1.7
+      const amp = wave.amp * (0.4 + depth)
+      const a = amp * Math.cos(shift)
+      const b = amp * Math.sin(shift)
+      const { sin: s, cos: c } = table[index]
+      for (let i = 0; i < points; i++) offsets[i] += s[i] * a + c[i] * b
+    })
+    for (let i = 0; i < points; i++) {
+      const radius = r * (1 + offsets[i])
+      xs[i] = cx + cos[i] * radius
+      ys[i] = cy + sin[i] * radius * squash
+    }
+    return smooth(xs, ys)
   }
-  return smooth(coords)
 }
 
 /** A closed Catmull-Rom curve through the points, as cubic Bezier path data. */
-function smooth(coords) {
-  const n = coords.length
-  const at = (i) => coords[(i + n) % n]
-  const f = (value) => value.toFixed(1)
-  let d = `M${f(coords[0][0])} ${f(coords[0][1])}`
+function smooth(xs, ys) {
+  const n = xs.length
+  let d = `M${tenth(xs[0])} ${tenth(ys[0])}`
   for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-    d += `C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`
+    const [p0, p2, p3] = [(i + n - 1) % n, (i + 1) % n, (i + 2) % n]
+    d += `C${tenth(xs[i] + (xs[p2] - xs[p0]) / 6)} ${tenth(ys[i] + (ys[p2] - ys[p0]) / 6)}`
+    d += ` ${tenth(xs[p2] - (xs[p3] - xs[i]) / 6)} ${tenth(ys[p2] - (ys[p3] - ys[i]) / 6)}`
+    d += ` ${tenth(xs[p2])} ${tenth(ys[p2])}`
   }
   return `${d}Z`
+}
+
+const TENTHS = []
+
+/** value.toFixed(1), much quicker: the text for each tenth is kept, and toFixed settles the near ties. */
+function tenth(value) {
+  const scaled = Math.abs(value) * 10
+  const whole = Math.round(scaled)
+  if (!(whole < 10000) || Math.abs(Math.abs(scaled - whole) - 0.5) < 1e-6) return value.toFixed(1)
+  const text = (TENTHS[whole] ??= (whole / 10).toFixed(1))
+  return value < 0 ? `-${text}` : text
 }
 
 /**
