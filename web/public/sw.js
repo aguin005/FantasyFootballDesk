@@ -13,7 +13,7 @@
 
 const CACHE = 'league-desk-v1'
 const PAGE = self.registration.scope
-// Present while the saved page is whole and nothing newer has been seen. It goes
+// Present while the saved page can open and nothing newer has been seen. It goes
 // the moment a newer page is seen and comes back once that one is saved, so a build
 // that cannot be saved, on a full disk say, never leaves an old one opening first.
 const LATEST = `${PAGE}?latest`
@@ -104,6 +104,8 @@ async function openPage(event) {
 /**
  * Saves the page once every asset it needs is saved, so the saved page never
  * points at a missing file. Until then the page before it stays, with its assets.
+ * The first page has none before it to keep, so only its scripts and styles are
+ * needed. Its text shows in the system font until a visit has saved the fonts.
  */
 async function savePage(response) {
   if (!response.ok || response.redirected) return
@@ -122,8 +124,15 @@ async function savePage(response) {
     for (const [, file] of css.matchAll(/url\(["']?(\.\/[^"')]+)/g)) fonts.push(new URL(file, url).href)
   }
   await Promise.all(assets.map(cacheFirst))
+  // Saved ahead of the fonts, since a short visit can end during the wait for them.
+  const first = !(await cache.match(PAGE)) && (await hasAll(cache, assets))
+  if (first) {
+    await store(cache, PAGE, response)
+    await store(cache, LATEST, new Response())
+  }
   if (!(await hasAll(cache, fonts))) await new Promise((resolve) => setTimeout(resolve, FONTS_WAIT_MS))
   await Promise.all(fonts.map(cacheFirst))
+  if (first) return
   assets.push(...fonts)
 
   if (!(await hasAll(cache, assets))) return
