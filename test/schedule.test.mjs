@@ -32,7 +32,7 @@ rows.push('2026_19_x,2026,WC,19,2027-01-16,Saturday,16:30,BUF,,KC,,,,')
 fs.writeFileSync(path.join(dir, '.cache', 'nflverse-games.csv'), [header, ...rows].join('\n'))
 process.chdir(dir)
 const schedule = await import('../scripts/lib/schedule.mjs')
-const { attachGame, attachNextGame, inGameWindow, loadByeWeeks, loadSchedule, seasonWeek, weekFinished, weekSchedule } = schedule
+const { attachGame, attachNextGame, gameSoon, inGameWindow, loadByeWeeks, loadSchedule, seasonWeek, weekFinished, weekSchedule } = schedule
 
 const quiet = async (work) => {
   const log = console.log
@@ -98,6 +98,16 @@ test('the game window opens eight hours before kickoff', async () => {
   assert.equal(inGameWindow(seven, kickoff - 8 * 3600e3), true)
   assert.equal(inGameWindow(seven, kickoff + 4 * 3600e3), true)
   assert.equal(inGameWindow(seven, kickoff + 4 * 3600e3 + 1), false)
+})
+
+test('a game is soon from seven days before kickoff until it is over', async () => {
+  const seven = await quiet(() => loadSchedule(2026, 7))
+  const kickoff = Date.parse('2026-10-25T17:00:00Z')
+  assert.equal(gameSoon(seven, kickoff - 7 * 24 * 3600e3 - 1), false)
+  assert.equal(gameSoon(seven, kickoff - 7 * 24 * 3600e3), true)
+  assert.equal(gameSoon(seven, kickoff + 4 * 3600e3), true)
+  assert.equal(gameSoon(seven, kickoff + 4 * 3600e3 + 1), false)
+  assert.equal(gameSoon(new Map(), kickoff), false, 'an empty schedule has no game coming up')
 })
 
 test('the season week ignores preseason and playoff week numbers', () => {
