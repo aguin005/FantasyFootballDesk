@@ -1,14 +1,16 @@
 import React from 'react'
-import { createRoot } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { reloadAfterCrash, watchForNewBuild } from './lib/newBuild.js'
 import '@fontsource-variable/bricolage-grotesque'
 import './styles.css'
 
-createRoot(document.getElementById('root'), { onUncaughtError: reloadAfterCrash }).render(
+hydrateRoot(
+  document.getElementById('root'),
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
+  { onUncaughtError: reloadAfterCrash }
 )
 
 // Offline support for the installed app. Only in production builds, since a
