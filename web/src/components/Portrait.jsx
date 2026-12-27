@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pictureSources } from '../lib/pictures.js'
 
 /**
  * A player's headshot on a disc tinted with their position color. ESPN does not
@@ -7,11 +8,12 @@ import { useState } from 'react'
  * contained rather than cropped.
  */
 export default function Portrait({ player, size }) {
-  const [failedSrc, setFailedSrc] = useState(null)
+  const [failed, setFailed] = useState([])
   const isLogo = player.position === 'DEF'
   const className = ['avatar', size && `avatar-${size}`, isLogo && 'is-logo'].filter(Boolean).join(' ')
 
-  if (!player.image || failedSrc === player.image) {
+  const src = pictureSources(player.image, { large: size === 'lg' }).find((source) => !failed.includes(source))
+  if (!src) {
     return (
       <span className={className} data-pos={player.position || undefined} aria-hidden="true">
         <span className="avatar-initials">{initials(player.name)}</span>
@@ -21,7 +23,7 @@ export default function Portrait({ player, size }) {
 
   return (
     <span className={className} data-pos={player.position || undefined} aria-hidden="true">
-      <img src={player.image} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(player.image)} />
+      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed((sources) => [...sources, src])} />
     </span>
   )
 }
