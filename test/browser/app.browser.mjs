@@ -15,7 +15,8 @@ export default async function run(browser) {
   assert.equal(style.background, 'rgb(7, 6, 11)')
   assert.match(style.title, /Bricolage Grotesque/)
   assert.equal(style.scheme, 'dark')
-  assert.ok(await page.evaluate(() => document.fonts.check('800 40px "Bricolage Grotesque Variable"')), 'the display face loaded')
+  // The title shows a moment before its own font is in, so this waits for the font.
+  await page.waitForFunction(() => [...document.fonts].some((face) => /Bricolage Grotesque/.test(face.family) && face.status === 'loaded'))
   assert.equal(await page.locator('.grain').count(), 1)
   assert.ok((await page.locator('.ambient-rings path').count()) > 10, 'contour rings behind the title')
 
