@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pictureSources } from '../lib/pictures.js'
 import { teamLogos } from '../lib/teams.js'
 
 /**
@@ -8,11 +9,12 @@ import { teamLogos } from '../lib/teams.js'
  * leaves a broken icon behind.
  */
 export default function TeamLogo({ team, size = 24 }) {
-  const [stage, setStage] = useState('dark')
+  const [failed, setFailed] = useState([])
   const { light, dark } = teamLogos(team)
   const style = { '--logo': `${size}px` }
+  const src = [dark, light].flatMap((logo) => pictureSources(logo)).find((source) => !failed.includes(source))
 
-  if (stage === 'text') {
+  if (!src) {
     return (
       <span className="team-logo is-text" style={style} aria-hidden="true">
         {team}
@@ -22,14 +24,7 @@ export default function TeamLogo({ team, size = 24 }) {
 
   return (
     <span className="team-logo" style={style} aria-hidden="true">
-      <img
-        key={stage}
-        src={stage === 'dark' ? dark : light}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setStage(stage === 'dark' ? 'light' : 'text')}
-      />
+      <img key={src} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed((sources) => [...sources, src])} />
     </span>
   )
 }

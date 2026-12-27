@@ -187,6 +187,7 @@ web/src/
   lib/playoffs.js        wording for the playoff race
   lib/weather.js         game weather in words, and when it is strong enough to matter
   lib/contours.js        the contour rings, plain math shared by the screen and the app icon
+  lib/pictures.js        photo and logo addresses at the size they are shown
   lib/lock.js            the PIN lock: the key from your PIN, and sealing and opening the data
   lib/dataFile.js        the data file's name, and when to change it
   lib/newBuild.js        moves the app on to a new build once the service worker has saved it
@@ -714,7 +715,9 @@ transparent backgrounds, so they sit on a dark page without a box. Sleeper cover
 missing, team defenses get a logo, and a failed load falls back to initials on a position colored
 disc.
 
-No images are downloaded or stored. The JSON holds URLs and the browser fetches them.
+No images are downloaded or stored. The JSON holds URLs and the browser fetches them. ESPN's files are
+far larger than the app shows them, about 260 KB for a photo in a 42 point circle, so the app asks
+ESPN's resizer for a copy at the size on screen, about 39 KB, and falls back to the full file.
 
 ## The tabs
 
