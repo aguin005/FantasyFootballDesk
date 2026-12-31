@@ -112,6 +112,8 @@ export default async function run(browser) {
   await drawnAt(LONG)
   await page.locator('.schedule-tab').evaluate((node) => node.click())
   await page.locator('.sheet-layer.is-open').waitFor()
+  // The indicator goes with it. It had stayed on the page until the next pull.
+  await gone()
   await touch('touchEnd')
   await touch('touchStart', 0)
   await touch('touchMove', LONG)
