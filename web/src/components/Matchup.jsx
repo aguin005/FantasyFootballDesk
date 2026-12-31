@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import { Pill, Section, SlotPill } from './ui.jsx'
 import { clockTime, formatPoints, kickoffLabel, plural, signed } from '../lib/format.js'
 import { hasNoTeam } from '../lib/lineup.js'
+import { useLast } from '../lib/hooks.js'
 import { lastResult } from '../lib/matchup.js'
 import { chanceLabel, gainLabel, itemLine, itemNote, playerLabel, swapLine } from '../lib/prep.js'
 
@@ -116,7 +117,8 @@ function verdict({ final, outcome, margin }) {
  * headed by the end of their game, so a player halfway through a big day reads
  * higher than their pregame projection.
  */
-export function MatchupSheet({ open, matchup, prep, now, onClose }) {
+export function MatchupSheet({ open, matchup: current, prep, live, now, onClose }) {
+  const matchup = useLast(current)
   return (
     <Sheet open={open} onClose={onClose} labelledBy="matchup-sheet-title">
       {matchup && (
@@ -154,7 +156,7 @@ export function MatchupSheet({ open, matchup, prep, now, onClose }) {
           {prep && <Series prep={prep} />}
 
           <p className="section-foot">
-            Scores are as of the last refresh. Projections blend points scored so far with what is left
+            {live ? 'Scores come straight from Sleeper.' : 'Scores are as of the last refresh.'} Projections blend points scored so far with what is left
             of each game.
             {prep &&
               " The win chance treats each starter's score as a spread around their projection, wider for players whose weekly scores swing more, and narrower as their game is played."}

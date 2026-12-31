@@ -55,6 +55,8 @@ export default async function run(browser) {
     }
   })
   await check.locator('.all-clear', { hasText: 'Your lineup is set' }).waitFor()
+  await page.locator('.matchup').click()
+  assert.match(await text(page.locator('.sheet .section-foot').last()), /^Scores come straight from Sleeper\./, 'not the last refresh, which is older')
 
   await context.close()
   assert.deepEqual(errors, [])

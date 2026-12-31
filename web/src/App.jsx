@@ -133,6 +133,14 @@ export default function App() {
   const closeSchedule = useCallback(() => setScheduleOpen(false), [])
   const closeStandings = useCallback(() => setStandingsOpen(false), [])
 
+  // A new week can take away the matchup or the standings while their sheet is open.
+  const hasMatchup = Boolean(matchup)
+  const hasStandings = Boolean(league?.playoffs)
+  useEffect(() => {
+    if (!hasMatchup) setMatchupOpen(false)
+    if (!hasStandings) setStandingsOpen(false)
+  }, [hasMatchup, hasStandings])
+
   useEffect(() => {
     if (!toast) return undefined
     const timer = setTimeout(() => setToast(null), TOAST_MS)
@@ -299,7 +307,7 @@ export default function App() {
         onClose={closePlayer}
         now={now}
       />
-      <MatchupSheet open={matchupOpen} matchup={matchup} prep={prep} now={now} onClose={closeMatchup} />
+      <MatchupSheet open={matchupOpen} matchup={matchup} prep={prep} live={Boolean(league.liveAt)} now={now} onClose={closeMatchup} />
       <StandingsSheet open={standingsOpen} picture={league.playoffs} week={data.week} onClose={closeStandings} />
       {data.schedule?.games?.length > 0 && <ScheduleTab onOpen={() => setScheduleOpen(true)} inert={sheetOpen} />}
       <SchedulePanel

@@ -1,6 +1,7 @@
 import Sheet from './Sheet.jsx'
 import { LinkButton, Pill, Section } from './ui.jsx'
 import { formatPoints } from '../lib/format.js'
+import { useLast } from '../lib/hooks.js'
 import { byeLine, methodNote, oddsLabel, recordLabel, stakesLine, standingLine } from '../lib/playoffs.js'
 
 /**
@@ -37,7 +38,8 @@ export function PlayoffCard({ picture, onOpen }) {
 }
 
 /** Every team in seed order, with the line the playoff teams sit above. */
-export function StandingsSheet({ open, picture, week, onClose }) {
+export function StandingsSheet({ open, picture: current, week, onClose }) {
+  const picture = useLast(current)
   return (
     <Sheet open={open} onClose={onClose} labelledBy="standings-title">
       {picture && (
