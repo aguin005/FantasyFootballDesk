@@ -51,7 +51,10 @@ async function main() {
 
   const state = await sleeper.getState()
   const season = state.season
-  const scoringWeek = seasonWeek(state)
+  // Sleeper counts from the start again after the season, so once the last week's
+  // games are over nothing it says can move this season's dashboard off that week.
+  const over = weekFinished(await loadSchedule(season, LAST_WEEK))
+  const scoringWeek = over ? LAST_WEEK : seasonWeek(state)
   const scoringSchedule = await loadSchedule(season, scoringWeek)
   // Once Monday night is over the dashboard plans for the next week: its waivers,
   // its matchups and its lineup. The regular season ends at week 18.

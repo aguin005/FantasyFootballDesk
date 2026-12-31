@@ -8,21 +8,22 @@ import { runRefresh } from './helpers/pipeline.mjs'
 // The turn of the year: the last week of the season has no next one, and the
 // season's own year is no longer the calendar's.
 
+// Week 8's games again as week 18, on Sunday January 10, and stats for one pick and one starter.
+const patch = `
+  const mocked = globalThis.fetch
+  globalThis.fetch = async (...args) => {
+    const url = String(args[0])
+    if (url.includes('/stats/nfl/2026/18')) {
+      return new Response(JSON.stringify([{ player_id: '5001', stats: { pts_ppr: 12 } }, { player_id: '1006', stats: { pts_ppr: 7 } }]))
+    }
+    if (!url.includes('games.csv')) return mocked(...args)
+    const text = await (await mocked(...args)).text()
+    const last = text.split('\\n').filter((row) => row.includes(',REG,8,'))
+      .map((row) => row.replace(',REG,8,', ',REG,18,').replace(/,2026-\\d\\d-\\d\\d,/, ',2027-01-10,'))
+    return new Response([text, ...last].join('\\n'))
+  }`
+
 test('picks from the last week are graded too, once its games are over', () => {
-  // Week 8's games again as week 18, on Sunday January 10, and stats for one pick and one starter.
-  const patch = `
-    const mocked = globalThis.fetch
-    globalThis.fetch = async (...args) => {
-      const url = String(args[0])
-      if (url.includes('/stats/nfl/2026/18')) {
-        return new Response(JSON.stringify([{ player_id: '5001', stats: { pts_ppr: 12 } }, { player_id: '1006', stats: { pts_ppr: 7 } }]))
-      }
-      if (!url.includes('games.csv')) return mocked(...args)
-      const text = await (await mocked(...args)).text()
-      const last = text.split('\\n').filter((row) => row.includes(',REG,8,'))
-        .map((row) => row.replace(',REG,8,', ',REG,18,').replace(/,2026-\\d\\d-\\d\\d,/, ',2027-01-10,'))
-      return new Response([text, ...last].join('\\n'))
-    }`
   const pick = { playerId: '15001', statsId: '5001', name: 'Jake Ferguson', position: 'TE', team: 'DAL' }
   const report = (now, state) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'january-test-'))
@@ -37,6 +38,13 @@ test('picks from the last week are graded too, once its games are over', () => {
   assert.deepEqual(report('2027-01-10T20:00:00Z', { week: 18 }), [], 'games are still on')
   assert.deepEqual(report('2027-01-12T16:00:00Z', { week: 18 }), graded, 'Sleeper still says week 18')
   assert.deepEqual(report('2027-01-14T16:00:00Z', { week: 1, env: { MOCK_SEASON_TYPE: 'post' } }), graded, 'the playoffs are on')
+})
+
+test('after the season the dashboard stays on its last week, whatever Sleeper counts', () => {
+  const week = (now, type, count) => runRefresh({ now, week: count, env: { MOCK_SEASON_TYPE: type }, patch }).data.week
+  assert.equal(week('2027-02-20T16:00:00Z', 'off', 1), 18)
+  assert.equal(week('2027-01-20T16:00:00Z', 'regular', 1), 18)
+  assert.equal(week('2026-08-20T16:00:00Z', 'off', 1), 1, 'before the season it is week 1')
 })
 
 test('in January the doctor asks ESPN about the season being played', () => {
