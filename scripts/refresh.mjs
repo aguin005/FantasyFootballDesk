@@ -191,9 +191,8 @@ async function main() {
       // supplies them for ESPN players.
       const sleeperId = league.platform === 'sleeper' ? candidate.playerId : candidate.sleeperId
       candidate.opportunity = (sleeperId && opportunities.get(sleeperId)) || null
-      if (!candidate.trendAdds && candidate.sleeperId) {
-        candidate.trendAdds = trending.get(candidate.sleeperId) || 0
-      }
+      // By the stats id, since Sleeper counts a defense's adds under its team.
+      if (!candidate.trendAdds) candidate.trendAdds = trending.get(statsId(candidate, league.platform)) || 0
       candidate.usageSignal = usageSignal(candidate.usage)
     }
 

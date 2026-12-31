@@ -43,3 +43,29 @@ test('a Sleeper team without an owner, players or a lineup does not cost the lea
   assert.deepEqual(ids(data), ['sleeper:L1', 'espn:123'])
   assert.deepEqual(data.leagues[0].teams[2].roster, [])
 })
+
+test("ESPN's numbers from last season are never taken for this season's", () => {
+  const { data } = runRefresh({
+    patch: answer(`
+      const before = (player) => {
+        for (const stat of player.stats) stat.seasonId = 2026
+        player.stats.unshift(
+          { seasonId: 2025, statSourceId: 1, scoringPeriodId: 0, appliedTotal: 999 },
+          { seasonId: 2025, statSourceId: 1, scoringPeriodId: 9, appliedTotal: 88 },
+          { seasonId: 2025, statSourceId: 0, scoringPeriodId: 9, appliedTotal: 77 }
+        )
+      }
+      if (url.includes('kona_player_info')) return change(args, (pool) => pool.players.forEach((entry) => before(entry.player)))
+      if (url.includes('view=mRoster')) {
+        return change(args, (league) => league.teams.forEach((team) => team.roster.entries.forEach((entry) => before(entry.playerPoolEntry.player))))
+      }`)
+  })
+  const espn = data.leagues[1]
+  const numbers = (list, name) => {
+    const { projected, seasonProjected, points } = list.find((player) => player.name === name)
+    return [projected, seasonProjected, points]
+  }
+  assert.deepEqual(numbers(espn.roster, 'Josh Allen'), [22.5, 380, null])
+  assert.deepEqual(numbers(espn.teams[1].roster, 'Lamar Jackson'), [27, 400, null])
+  assert.deepEqual(numbers(espn.waivers, 'Bo Nix'), [17, 280, undefined])
+})
