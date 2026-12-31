@@ -18,11 +18,14 @@ export default function Sheet({ open, onClose, labelledBy, side = false, childre
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
   const closeButton = useRef(null)
+  const body = useRef(null)
   const returnFocus = useRef(null)
 
   useEffect(() => {
     if (open) {
       returnFocus.current = document.activeElement
+      // Opened again while it slides away, it still starts at the top.
+      if (body.current) body.current.scrollTop = 0
       setMounted(true)
       return undefined
     }
@@ -134,7 +137,7 @@ export default function Sheet({ open, onClose, labelledBy, side = false, childre
         >
           <Icon name="close" strokeWidth={2.6} />
         </button>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body" ref={body}>{children}</div>
       </div>
     </div>
   )

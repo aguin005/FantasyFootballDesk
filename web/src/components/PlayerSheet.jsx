@@ -27,7 +27,10 @@ export default function PlayerSheet({ player, news, receptionPoints, pickReport,
   return (
     <Sheet open={Boolean(player)} onClose={onClose} labelledBy="player-sheet-title">
       {shown && (
+        // A new player starts afresh: one opened while the last sheet slides away
+        // would otherwise keep that player's week, which this one may not have.
         <PlayerDetail
+          key={shown.playerId}
           player={shown}
           news={news}
           receptionPoints={receptionPoints}
