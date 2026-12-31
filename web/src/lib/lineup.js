@@ -158,15 +158,31 @@ export function sitReason(player, known = true) {
 }
 
 /**
+ * The lineup spots nobody is in. A live answer names them itself, since a starter
+ * added after the refresh is not on this roster yet. ESPN's data does not say
+ * which spots a lineup has, so there it is always none.
+ */
+export function openSlots(league) {
+  if (league.openSlots) return league.openSlots
+  const open = [...(league.lineupSlots || [])]
+  for (const player of league.roster) {
+    const index = player.starter ? open.indexOf(slotOf(player)) : -1
+    if (index >= 0) open.splice(index, 1)
+  }
+  return open
+}
+
+/**
  * Everything the lineup views need to know, worked out once.
  *
  * Swaps are chosen for the lineup as a whole rather than slot by slot, so one bench
  * player is never offered as the answer to two slots, and the single biggest gain
  * never blocks a better combination (a bench RB into the RB slot and a bench WR
  * into flex can beat the RB into flex alone). Starters whose games have kicked off
- * are locked on both platforms and left alone.
+ * are locked on both platforms and left alone. slots are the lineup spots nobody
+ * is in, each filled by the best bench player who is not needed for a swap.
  */
-export function lineupReport(roster, now = Date.now()) {
+export function lineupReport(roster, now = Date.now(), slots = []) {
   const known = scheduleKnown(roster)
   const starters = roster.filter((player) => player.starter)
   const bench = roster.filter((player) => !player.starter && !isReserve(player))
@@ -205,6 +221,18 @@ export function lineupReport(roster, now = Date.now()) {
     .filter((player) => !isLocked(player, now) && reasonFor(player) && !taken.has(player.playerId))
     .map((player) => ({ starter: player, reason: reasonFor(player) }))
 
+  // Lineup spots nobody is in, worth a word as long as someone could still fill them.
+  const empty = roster.some((player) => gameState(player, now) === 'upcoming')
+    ? slots.map((slot) => {
+        const replacement =
+          available
+            .filter((player) => !taken.has(player.playerId) && canFill(slot, player))
+            .sort((a, b) => (b.projected ?? -1) - (a.projected ?? -1))[0] || null
+        if (replacement) taken.add(replacement.playerId)
+        return { slot, replacement }
+      })
+    : []
+
   // Questionable starters are worth a look before kickoff, not an automatic swap.
   const watch = starters
     .filter(
@@ -235,8 +263,9 @@ export function lineupReport(roster, now = Date.now()) {
     reserve: roster.filter(isReserve),
     swaps,
     stranded,
+    empty,
     watch,
-    urgentCount: swaps.filter((swap) => swap.urgent).length + stranded.length,
+    urgentCount: swaps.filter((swap) => swap.urgent).length + stranded.length + empty.length,
     projectedTotal: starters.reduce((sum, player) => sum + (player.projected ?? 0), 0),
     pointsAdded: swaps.reduce((sum, swap) => sum + Math.max(0, swap.gain), 0),
     lockedCount: starters.filter((player) => isLocked(player, now)).length,

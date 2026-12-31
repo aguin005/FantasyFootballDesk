@@ -193,6 +193,18 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
     )
   }
 
+  // Lineup spots nobody is in, which score nothing until someone is.
+  for (const { slot, replacement } of report.empty) {
+    const item = { kind: 'empty', slot, player: replacement, gain: null }
+    items.push(item)
+    if (!replacement) continue
+    mine = [...mine, freshRow(replacement, slot)]
+    const next = winChance(mine, theirs)
+    item.gain = next - current
+    current = next
+    used.add(replacement.playerId)
+  }
+
   // 2. Starters who will sit with nobody on the bench to cover them: the bye
   // planner's pickup for a bye, otherwise the best free agent who can play.
   // A bye pickup keeps the drop the bye planner named, so the two never disagree.
@@ -456,6 +468,7 @@ export function itemLine(item) {
   if (item.kind === 'start') return `Start ${name(item.player)} over ${name(item.over)}`
   if (item.kind === 'pickup') return `Pick up ${name(item.player)} for ${name(item.over)}`
   if (item.kind === 'hole') return `Find a ${item.slot} for ${name(item.over)}`
+  if (item.kind === 'empty') return item.player ? `Start ${name(item.player)} at ${item.slot}` : `Find a ${item.slot}`
   if (item.kind === 'upgrade') return `Pick up ${name(item.player)} to start over ${name(item.over)}`
   if (item.status === 'underdog') return `Take the swing: start ${name(item.player)} over ${name(item.over)}`
   return `Play it safe: start ${name(item.player)} over ${name(item.over)}`
@@ -490,6 +503,9 @@ export function itemNote(item) {
   }
   if (item.kind === 'hole') {
     return `${over} ${SIT_WORDS[item.reason]}, nobody on your bench can play ${item.slot}, and no free agent with a projection does either.`
+  }
+  if (item.kind === 'empty') {
+    return `Nobody is in that spot${item.player ? '' : ', and nobody on your bench can play it'}.`
   }
   if (item.kind === 'upgrade') {
     return `Projects ${formatPoints(item.points)} more than ${over}. ${dropText(item)}.`

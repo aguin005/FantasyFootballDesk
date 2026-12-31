@@ -57,6 +57,12 @@ function starterSlots(lineupSlots, starters) {
   return slots
 }
 
+/** The lineup spots nobody is in, or undefined when the lineup is unknown. */
+function openSlots(lineupSlots, starters) {
+  if (!Array.isArray(lineupSlots) || !Array.isArray(starters)) return undefined
+  return lineupSlots.filter((_, index) => !starters[index] || starters[index] === '0')
+}
+
 /**
  * A league with Sleeper's current matchups laid over it. entries is the matchups
  * response for the dashboard's week and at is when it was fetched, in ms.
@@ -114,6 +120,7 @@ export function applyLive(league, entries, at, week = league?.matchup?.week ?? n
       return entry ? { ...team, roster: overlay(team.roster, entry) } : team
     }),
     matchup,
+    openSlots: openSlots(league.lineupSlots, mine.starters),
     liveAt: at
   }
 }

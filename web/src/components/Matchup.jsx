@@ -249,6 +249,7 @@ const ITEM_LOOK = {
   start: { icon: 'swap', tone: 'orange' },
   pickup: { icon: 'waivers', tone: 'orange' },
   hole: { icon: 'alert', tone: 'red' },
+  empty: { icon: 'alert', tone: 'red' },
   upgrade: { icon: 'waivers', tone: 'green' },
   swing: { icon: 'bolt' }
 }
