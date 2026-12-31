@@ -124,17 +124,22 @@ async function main() {
       const user = await sleeper.getUser(config.sleeper.username)
       const sleeperLeagues = await sleeper.getLeagues(user.user_id, season)
       for (const league of sleeperLeagues) {
-        const loaded = await sleeper.loadLeague(
-          league.league_id,
-          user.user_id,
-          players,
-          trending,
-          weekly,
-          seasonal,
-          week,
-          { include: new Set(opportunities.keys()), lastWeek: week - 1 }
-        )
-        if (loaded) leagues.push(loaded)
+        // Each league on its own, so one that fails leaves the others standing.
+        try {
+          const loaded = await sleeper.loadLeague(
+            league.league_id,
+            user.user_id,
+            players,
+            trending,
+            weekly,
+            seasonal,
+            week,
+            { include: new Set(opportunities.keys()), lastWeek: week - 1 }
+          )
+          if (loaded) leagues.push(loaded)
+        } catch (error) {
+          problems.push(`Sleeper ${league.name || league.league_id}: ${error.message}`)
+        }
       }
     } catch (error) {
       problems.push(`Sleeper: ${error.message}`)

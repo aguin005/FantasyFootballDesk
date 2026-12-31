@@ -11,16 +11,17 @@ const REFRESH = path.join(here, '..', '..', 'scripts', 'refresh.mjs')
 /**
  * Runs the real refresh in a scratch directory against the mocked network and
  * returns what it wrote. Pass dir to run again in the same directory, which is
- * how a second run sees the first as its previous one.
+ * how a second run sees the first as its previous one. Pass patch, some code that
+ * runs after the mock, to change what a service answers.
  */
-export function runRefresh({ now = '2026-11-03T16:00:00Z', week, dir, env = {} } = {}) {
+export function runRefresh({ now = '2026-11-03T16:00:00Z', week, dir, env = {}, patch } = {}) {
   const cwd = dir || fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-test-'))
   fs.writeFileSync(
     path.join(cwd, 'leagues.config.json'),
     JSON.stringify({ sleeper: { username: 'artnjelo' }, espn: [{ leagueId: '123', teamId: 1, label: 'Los Hermanos Klub' }], siteUrl: '' })
   )
   const requests = path.join(cwd, 'requests.txt')
-  const result = spawnSync(process.execPath, ['--import', MOCK, REFRESH], {
+  const result = spawnSync(process.execPath, ['--import', MOCK, ...(patch ? ['--import', `data:text/javascript,${encodeURIComponent(patch)}`] : []), REFRESH], {
     cwd,
     encoding: 'utf8',
     env: {
