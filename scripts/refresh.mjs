@@ -51,7 +51,10 @@ async function main() {
 
   const state = await sleeper.getState()
   const season = state.season
-  const scoringWeek = seasonWeek(state)
+  // Sleeper counts from the start again after the season, so once the last week's
+  // games are over nothing it says can move this season's dashboard off that week.
+  const over = weekFinished(await loadSchedule(season, LAST_WEEK))
+  const scoringWeek = over ? LAST_WEEK : seasonWeek(state)
   const scoringSchedule = await loadSchedule(season, scoringWeek)
   // Once Monday night is over the dashboard plans for the next week: its waivers,
   // its matchups and its lineup. The regular season ends at week 18.
@@ -124,17 +127,22 @@ async function main() {
       const user = await sleeper.getUser(config.sleeper.username)
       const sleeperLeagues = await sleeper.getLeagues(user.user_id, season)
       for (const league of sleeperLeagues) {
-        const loaded = await sleeper.loadLeague(
-          league.league_id,
-          user.user_id,
-          players,
-          trending,
-          weekly,
-          seasonal,
-          week,
-          { include: new Set(opportunities.keys()), lastWeek: week - 1 }
-        )
-        if (loaded) leagues.push(loaded)
+        // Each league on its own, so one that fails leaves the others standing.
+        try {
+          const loaded = await sleeper.loadLeague(
+            league.league_id,
+            user.user_id,
+            players,
+            trending,
+            weekly,
+            seasonal,
+            week,
+            { include: new Set(opportunities.keys()), lastWeek: week - 1 }
+          )
+          if (loaded) leagues.push(loaded)
+        } catch (error) {
+          problems.push(`Sleeper ${league.name || league.league_id}: ${error.message}`)
+        }
       }
     } catch (error) {
       problems.push(`Sleeper: ${error.message}`)
@@ -148,6 +156,13 @@ async function main() {
     } catch (error) {
       problems.push(`ESPN ${league.leagueId}: ${error.message}`)
     }
+  }
+
+  // Stops before anything is written, so the last good copy stays.
+  if (leagues.length === 0) {
+    for (const problem of problems) console.warn(`Problem: ${problem}`)
+    console.error('No leagues loaded. Check leagues.config.json and your ESPN secrets.')
+    process.exit(1)
   }
 
   for (const league of leagues) {
@@ -186,9 +201,8 @@ async function main() {
       // supplies them for ESPN players.
       const sleeperId = league.platform === 'sleeper' ? candidate.playerId : candidate.sleeperId
       candidate.opportunity = (sleeperId && opportunities.get(sleeperId)) || null
-      if (!candidate.trendAdds && candidate.sleeperId) {
-        candidate.trendAdds = trending.get(candidate.sleeperId) || 0
-      }
+      // By the stats id, since Sleeper counts a defense's adds under its team.
+      if (!candidate.trendAdds) candidate.trendAdds = trending.get(statsId(candidate, league.platform)) || 0
       candidate.usageSignal = usageSignal(candidate.usage)
     }
 
@@ -242,7 +256,8 @@ async function main() {
     if (locked.length) console.log(`Locked the week ${week} waiver picks for ${locked.join(', ')}`)
     await recordFinishedWeeks(history, leagues, {
       season,
-      lastFinished: rolled ? scoringWeek : scoringWeek - 1,
+      // Not the same as rolled: the last week ends without a next one to move on to.
+      lastFinished: weekFinished(scoringSchedule) ? scoringWeek : scoringWeek - 1,
       players,
       crosswalk
     })
@@ -307,11 +322,6 @@ async function main() {
     `Wrote ${leagues.length} leagues, ${fresh} new changes, ${current.changes.length} on the board`
   )
   for (const problem of problems) console.warn(`Problem: ${problem}`)
-
-  if (leagues.length === 0) {
-    console.error('No leagues loaded. Check leagues.config.json and your ESPN secrets.')
-    process.exit(1)
-  }
 }
 
 /**

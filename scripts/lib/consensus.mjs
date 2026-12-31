@@ -16,6 +16,9 @@ import { injuryLevel } from './injury.mjs'
 
 const CACHE_DIR = path.resolve('.cache/articles')
 const MAX_ARTICLES = 12
+// Some feeds keep a column up for weeks. One from last week names players who have
+// been claimed since, so only the past seven days count, as in the news feeds.
+const COLUMN_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const MAX_BODY_CHARS = 40000
 const MIN_BODY_CHARS = 500
 const EXTRACTION_VERSION = 'v2'
@@ -37,6 +40,7 @@ const SUFFIXES = /\s+(jr|sr|ii|iii|iv|v)$/
 export async function collectMentions(items, pool, week) {
   const articles = items
     .filter((item) => item.url && WAIVER_HEADLINE.test(item.headline))
+    .filter((item) => !item.published || Date.now() - Date.parse(item.published) < COLUMN_AGE_MS)
     .sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0))
     .slice(0, MAX_ARTICLES)
 
@@ -48,8 +52,11 @@ export async function collectMentions(items, pool, week) {
   const mentions = new Map()
   let read = 0
 
-  for (const article of articles) {
-    const body = await readArticle(article.url)
+  // Side by side, since a site that hangs takes thirty seconds to give up on, and
+  // a dozen of those in a row would use up most of the workflow's time limit.
+  const bodies = await Promise.all(articles.map((article) => readArticle(article.url)))
+  for (const [index, article] of articles.entries()) {
+    const body = bodies[index]
     if (!body) continue
     read++
 

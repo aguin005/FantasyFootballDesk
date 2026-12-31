@@ -54,16 +54,29 @@ export function fillEspnIds(players, nflversePlayers = []) {
     byName.set(key, byName.has(key) ? null : String(row.espn_id).replace(/\.0$/, ''))
   }
 
+  const everyone = Object.values(players || {})
   let filled = 0
-  for (const player of Object.values(players || {})) {
-    if (player.espn_id) continue
-    const gsis = String(player.gsis_id || '').trim()
-    const name = player.full_name || `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim()
-    // Names only for active players. The dump keeps thousands of retired records.
-    const espnId =
-      (gsis && byGsis.get(gsis)) || (player.active && name && byName.get(nameKey(name, player.position)))
+  for (const player of everyone) {
+    const espnId = !player.espn_id && byGsis.get(String(player.gsis_id || '').trim())
     if (!espnId) continue
     player.espn_id = espnId
+    filled++
+  }
+
+  // Names only for active players. The dump keeps thousands of retired records. An
+  // id that an active player already has, or that two namesakes would share, is given
+  // to nobody, since the wrong one would get the other's news and injuries.
+  const taken = new Set(everyone.filter((player) => player.active && player.espn_id).map((player) => String(player.espn_id)))
+  const claims = new Map()
+  for (const player of everyone) {
+    if (player.espn_id || !player.active) continue
+    const name = player.full_name || `${player.first_name ?? ''} ${player.last_name ?? ''}`.trim()
+    const espnId = name && byName.get(nameKey(name, player.position))
+    if (espnId && !taken.has(espnId)) claims.set(espnId, [...(claims.get(espnId) || []), player])
+  }
+  for (const [espnId, claimants] of claims) {
+    if (claimants.length > 1) continue
+    claimants[0].espn_id = espnId
     filled++
   }
   return filled

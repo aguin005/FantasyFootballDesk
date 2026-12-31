@@ -120,24 +120,26 @@ function tag(block, name) {
   return match ? match[1] : ''
 }
 
+const ENTITIES = {
+  nbsp: ' ', quot: '"', apos: "'", lt: '<', gt: '>', amp: '&', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+  ndash: '–', mdash: '—', hellip: '…', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ'
+}
+
+/** One layer of entities. An unknown name stays as it is, and a number outside Unicode is dropped. */
+function decode(text) {
+  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, decimal, hex, name) => {
+    if (name) return ENTITIES[name] ?? whole
+    const code = decimal ? Number(decimal) : parseInt(hex, 16)
+    return code <= 0x10ffff ? String.fromCodePoint(code) : ''
+  })
+}
+
 function clean(value) {
-  return (
-    value
-      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;|&apos;/g, "'")
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&amp;/g, '&')
-      // Descriptions often carry escaped HTML, which only becomes tags once decoded.
-      .replace(/<\/?[a-z][^>]*>/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-  )
+  const text = decode(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' '))
+    // Descriptions often carry escaped HTML, which only becomes tags once decoded,
+    // and has entities of its own.
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
+  return decode(text).replace(/\s+/g, ' ').trim()
 }
 
 const SUFFIXES = /\s+(jr|sr|ii|iii|iv|v)$/
@@ -271,20 +273,29 @@ export function foldEspnNews(leagues, newsByPlayer) {
   return items
 }
 
-/** Combines ESPN's id matched stories with the RSS matches, newest first. */
+/**
+ * Combines ESPN's id matched stories with the RSS matches, newest first. A story
+ * that comes up again, from another feed or tied to another of your players, is
+ * listed once with every player it is about.
+ */
 export function mergeNews(groups) {
-  const seen = new Set()
-  const merged = []
+  const byHeadline = new Map()
 
   for (const item of groups.flat()) {
     if (!item.headline) continue
     const key = normalizeName(item.headline).slice(0, 90)
-    if (seen.has(key)) continue
-    seen.add(key)
-    merged.push(item)
+    const kept = byHeadline.get(key)
+    if (!kept) {
+      byHeadline.set(key, { ...item, players: [...(item.players || [])] })
+      continue
+    }
+    for (const player of item.players || []) {
+      const known = kept.players.some((entry) => entry.leagueId === player.leagueId && entry.playerId === player.playerId)
+      if (!known) kept.players.push(player)
+    }
   }
 
-  return merged
+  return [...byHeadline.values()]
     .sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0))
     .slice(0, MAX_ITEMS)
 }

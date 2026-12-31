@@ -252,7 +252,8 @@ export async function loadLeague(
 
   /** Lineup slot and this week's points for each player on one roster. */
   const lineupFor = (entry) => {
-    const slots = starterSlots(league.roster_positions, entry.starters)
+    // A team that has not drafted yet has null here rather than an empty lineup.
+    const slots = starterSlots(league.roster_positions, entry.starters || [])
     const reserve = new Set(entry.reserve || [])
     const taxi = new Set(entry.taxi || [])
     const scored = byRoster.get(entry.roster_id)?.players_points || {}
