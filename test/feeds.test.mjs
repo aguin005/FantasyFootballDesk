@@ -72,3 +72,14 @@ test('parseFeed reads RSS and Atom', () => {
   assert.deepEqual([second.headline, second.url, second.published], ['Allen’s day', 'https://a.example/2', '2026-11-09T15:00:00.000Z'])
   assert.equal(normalizeName('Amon-Ra St. Brown'), 'amonra st brown')
 })
+
+test('entities are read as text, also inside escaped HTML, and a broken one costs nothing', () => {
+  const read = (title, description = '') => {
+    const [entry] = parseFeed(`<rss><item><title>${title}</title><description>${description}</description></item></rss>`, 'RSS')
+    return [entry.headline, entry.summary]
+  }
+  assert.deepEqual(read('<![CDATA[Ja&rsquo;Marr Chase &ndash; 3 TDs]]>', '&lt;p&gt;Chase&amp;rsquo;s day, caf&amp;eacute; &amp;amp; all&amp;#8230;&lt;/p&gt;'), ['Ja’Marr Chase – 3 TDs', 'Chase’s day, café & all…'])
+  assert.deepEqual(read('Odd &#99999999;one &madeup; &#x27;ok&#x27;'), ["Odd one &madeup; 'ok'", ''])
+  const [story] = parseFeed('<rss><item><title><![CDATA[Ja&rsquo;Marr Chase scores]]></title></item></rss>', 'RSS')
+  assert.deepEqual(matchToRoster([story], index).flatMap((entry) => entry.players.map((player) => player.name)), ["Ja'Marr Chase"])
+})

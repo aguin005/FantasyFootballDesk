@@ -120,24 +120,26 @@ function tag(block, name) {
   return match ? match[1] : ''
 }
 
+const ENTITIES = {
+  nbsp: ' ', quot: '"', apos: "'", lt: '<', gt: '>', amp: '&', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+  ndash: '–', mdash: '—', hellip: '…', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ'
+}
+
+/** One layer of entities. An unknown name stays as it is, and a number outside Unicode is dropped. */
+function decode(text) {
+  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, decimal, hex, name) => {
+    if (name) return ENTITIES[name] ?? whole
+    const code = decimal ? Number(decimal) : parseInt(hex, 16)
+    return code <= 0x10ffff ? String.fromCodePoint(code) : ''
+  })
+}
+
 function clean(value) {
-  return (
-    value
-      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;|&apos;/g, "'")
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&amp;/g, '&')
-      // Descriptions often carry escaped HTML, which only becomes tags once decoded.
-      .replace(/<\/?[a-z][^>]*>/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-  )
+  const text = decode(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' '))
+    // Descriptions often carry escaped HTML, which only becomes tags once decoded,
+    // and has entities of its own.
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
+  return decode(text).replace(/\s+/g, ' ').trim()
 }
 
 const SUFFIXES = /\s+(jr|sr|ii|iii|iv|v)$/
