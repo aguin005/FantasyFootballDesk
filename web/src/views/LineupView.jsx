@@ -74,7 +74,7 @@ function Roster({ report, now, onOpenPlayer }) {
                 <PlayerRow
                   player={player}
                   lead={<SlotPill label={slotLabel(player)} position={player.position} />}
-                  sub={[player.team, matchupText(player, now)].join(' · ')}
+                  sub={[player.team, matchupText(player, now, report.scheduleKnown)].filter(Boolean).join(' · ')}
                   note={player.injuryNote || defenseNote(player)}
                   noteAccent={!player.injuryNote && matchupGrade(player.opponentDefense) === 'soft'}
                   trail={<RowPoints player={player} now={now} />}
@@ -141,7 +141,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
           foot="Upgrades under 1 projected point are left out, since projections are not that precise."
         >
           {swaps.map((swap) => (
-            <SwapCard key={swap.starter.playerId} swap={swap} now={now} onOpenPlayer={onOpenPlayer} />
+            <SwapCard key={swap.starter.playerId} swap={swap} known={report.scheduleKnown} now={now} onOpenPlayer={onOpenPlayer} />
           ))}
         </Section>
       )}
@@ -189,7 +189,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
                   <PlayerRow
                     player={starter}
                     lead={<SlotPill label={slotOf(starter)} position={starter.position} />}
-                    sub={matchupText(starter, now)}
+                    sub={matchupText(starter, now, report.scheduleKnown)}
                     note={backup ? `Backup: ${backup.name}, ${formatPoints(backup.projected)} projected` : 'No healthy backup on the bench'}
                     trail={<Points value={starter.projected} />}
                     onSelect={onOpenPlayer}
@@ -212,7 +212,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
   )
 }
 
-function SwapCard({ swap, now, onOpenPlayer }) {
+function SwapCard({ swap, known, now, onOpenPlayer }) {
   const { starter, replacement, gain, urgent, reason } = swap
   return (
     <div className="card swap">
@@ -226,14 +226,14 @@ function SwapCard({ swap, now, onOpenPlayer }) {
         {gain > 0 && <span className="swap-gain">{signed(gain)}</span>}
       </div>
       <div className="swap-pair">
-        <SwapSide verb="Start" player={replacement} now={now} onOpenPlayer={onOpenPlayer} />
-        <SwapSide verb="Bench" player={starter} now={now} onOpenPlayer={onOpenPlayer} out />
+        <SwapSide verb="Start" player={replacement} known={known} now={now} onOpenPlayer={onOpenPlayer} />
+        <SwapSide verb="Bench" player={starter} known={known} now={now} onOpenPlayer={onOpenPlayer} out />
       </div>
     </div>
   )
 }
 
-function SwapSide({ verb, player, now, onOpenPlayer, out, sub, projected = player.projected }) {
+function SwapSide({ verb, player, known, now, onOpenPlayer, out, sub, projected = player.projected }) {
   return (
     <button
       type="button"
@@ -248,7 +248,7 @@ function SwapSide({ verb, player, now, onOpenPlayer, out, sub, projected = playe
           <span className="name">{player.name}</span>
           <InjuryPill status={player.injuryStatus} />
         </span>
-        <span className="row-sub">{sub ?? [player.position, player.team, matchupText(player, now)].join(' · ')}</span>
+        <span className="row-sub">{sub ?? [player.position, player.team, matchupText(player, now, known)].filter(Boolean).join(' · ')}</span>
       </span>
       <Points value={projected} caption={null} />
     </button>

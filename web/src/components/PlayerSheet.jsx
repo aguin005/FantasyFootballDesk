@@ -9,7 +9,7 @@ import { nextWeekLabel } from '../lib/streaming.js'
 import PointsChart from './PointsChart.jsx'
 import { defenseSentence, matchupGrade } from '../lib/opponent.js'
 import { findPick, rivalWord, verdict } from '../lib/picks.js'
-import { byeLine } from '../lib/byes.js'
+import { LAST_WEEK, byeLine } from '../lib/byes.js'
 import { weatherAdvice, weatherIcon, weatherImpact, weatherSentence } from '../lib/weather.js'
 
 /**
@@ -17,7 +17,7 @@ import { weatherAdvice, weatherIcon, weatherImpact, weatherSentence } from '../l
  * short because the detail lives here: role notes, the waiver model's reasons,
  * which outlets named them, and every story that mentions them.
  */
-export default function PlayerSheet({ player, news, receptionPoints, pickReport, byeWeeks, week, onClose, now }) {
+export default function PlayerSheet({ player, news, receptionPoints, pickReport, byeWeeks, week, scheduleKnown, onClose, now }) {
   // Keep showing the last player while the sheet animates closed.
   const [shown, setShown] = useState(player)
   useEffect(() => {
@@ -36,6 +36,8 @@ export default function PlayerSheet({ player, news, receptionPoints, pickReport,
           receptionPoints={receptionPoints}
           pick={findPick(pickReport, shown.playerId)}
           bye={byeLine(shown, byeWeeks, week)}
+          next={shown.position === 'DEF' ? nextWeekLabel(shown, scheduleKnown && week < LAST_WEEK) : null}
+          scheduleKnown={scheduleKnown}
           now={now}
         />
       )}
@@ -46,7 +48,7 @@ export default function PlayerSheet({ player, news, receptionPoints, pickReport,
 // Green for a soft matchup, red for a tough one, and the list's own tone otherwise.
 const GRADE_TONE = { soft: 'var(--green)', tough: 'var(--red)' }
 
-function PlayerDetail({ player, news, receptionPoints, pick, bye, now }) {
+function PlayerDetail({ player, news, receptionPoints, pick, bye, next, scheduleKnown, now }) {
   const forecast = weatherFact(player, now)
   const stories = storiesFor(player, news)
   const espnPage = /^\d+$/.test(String(player.espnId || '')) ? `https://www.espn.com/nfl/player/_/id/${player.espnId}` : null
@@ -104,10 +106,13 @@ function PlayerDetail({ player, news, receptionPoints, pick, bye, now }) {
 
       <div className="card">
         <ul className="facts">
-          <li>
-            <Icon name="calendar" />
-            <span>{gameLine(player, now)}</span>
-          </li>
+          {/* A writers' pick off the waiver board, or a player you dropped, comes without a game record. */}
+          {player.game !== undefined && (
+            <li>
+              <Icon name="calendar" />
+              <span>{gameLine(player, now, scheduleKnown)}</span>
+            </li>
+          )}
           {forecast && (
             <li className="weather-fact" style={{ '--fact-tone': forecast.tone }}>
               <Icon name={forecast.icon} />
@@ -132,10 +137,10 @@ function PlayerDetail({ player, news, receptionPoints, pick, bye, now }) {
               <span>{bye}</span>
             </li>
           )}
-          {player.position === 'DEF' && nextWeekLabel(player) && (
+          {next && (
             <li>
               <Icon name="clock" />
-              <span>{nextWeekLabel(player)}</span>
+              <span>{next}</span>
             </li>
           )}
           <li>
@@ -327,9 +332,10 @@ function FactSection({ title, icon, tone, items }) {
   )
 }
 
-function gameLine(player, now) {
+function gameLine(player, now, known) {
   const { game } = player
-  if (!game) return hasNoTeam(player) ? 'Not on an NFL team' : 'No game this week'
+  if (!game && hasNoTeam(player)) return 'Not on an NFL team'
+  if (!game) return known ? 'No game this week' : 'The NFL schedule did not load on the last refresh'
   const state = gameState(player, now)
   if (state === 'live') return `${game.matchup}, in progress`
   if (state === 'played') return `${game.matchup}, already played`

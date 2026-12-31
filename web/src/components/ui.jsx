@@ -57,8 +57,13 @@ export function Pill({ tone, icon, children }) {
   )
 }
 
-/** "vs DAL · Sun 1:00 PM", with the time swapped for a state once the game starts. */
-export function matchupText(player, now) {
+/**
+ * "vs DAL · Sun 1:00 PM", with the time swapped for a state once the game starts.
+ * known says whether the schedule loaded: without it no one has a game, which is
+ * not a bye, so there is nothing to say.
+ */
+export function matchupText(player, now, known = true) {
+  if (!player.game && !known) return null
   if (!player.game) return hasNoTeam(player) ? 'No NFL team' : 'Bye'
   const state = gameState(player, now)
   const when = state === 'live' ? 'Live' : state === 'played' ? 'Played' : kickoffLabel(player.game)

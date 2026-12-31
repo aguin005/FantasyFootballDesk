@@ -318,6 +318,8 @@ export function coversRoster(player, rosterIds) {
  * Finds the fullest record of a player anywhere in a league. Change entries and
  * news chips only carry a name and an image, while the roster and waiver records
  * carry projections, usage, and news, which is what the player sheet shows.
+ * A change entry also says whether you started the player, which is over once
+ * they are no longer on your roster.
  */
 export function resolvePlayer(league, player) {
   if (!league || !player) return player
@@ -329,13 +331,13 @@ export function resolvePlayer(league, player) {
   ]
   for (const [kind, list] of sources) {
     const match = (list || []).find((entry) => entry.playerId === id)
-    if (match) return { ...player, ...match, context: player.context || kind }
+    if (match) return { ...player, starter: false, ...match, context: player.context || kind }
   }
   for (const team of league.teams || []) {
     const match = team.roster.find((entry) => entry.playerId === id)
-    if (match) return { ...player, ...match, ownerName: team.isMine ? null : team.name }
+    if (match) return { ...player, starter: false, ...match, ownerName: team.isMine ? null : team.name }
   }
-  return player
+  return { ...player, starter: false }
 }
 
 /** Every story in the feed that names this player, newest first, without repeats. */

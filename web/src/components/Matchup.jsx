@@ -2,6 +2,7 @@ import Sheet from './Sheet.jsx'
 import Icon from './Icon.jsx'
 import { Pill, Section, SlotPill } from './ui.jsx'
 import { clockTime, formatPoints, kickoffLabel, plural, signed } from '../lib/format.js'
+import { hasNoTeam } from '../lib/lineup.js'
 import { lastResult } from '../lib/matchup.js'
 import { chanceLabel, gainLabel, itemLine, itemNote, playerLabel, swapLine } from '../lib/prep.js'
 
@@ -182,7 +183,7 @@ function Starter({ row, now, end }) {
     <span className={end ? 'h2h-player is-end' : 'h2h-player'}>
       <span className="h2h-name">{shortName(player)}</span>
       <span className="h2h-meta">
-        {player.team} · {status(player, state, now)}
+        {[player.team, status(player, state, now)].filter(Boolean).join(' · ')}
       </span>
       <span className="h2h-points">
         <span className="h2h-score">{started ? formatPoints(player.points ?? 0) : '-'}</span>
@@ -195,7 +196,9 @@ function Starter({ row, now, end }) {
 function status(player, state, now) {
   if (state === 'live') return 'Live'
   if (state === 'played') return 'Played'
-  if (!player.game) return 'Bye'
+  // Still to play without a game: the schedule did not load.
+  if (!player.game && state === 'upcoming') return null
+  if (!player.game) return hasNoTeam(player) ? 'No NFL team' : 'Bye'
   if (!player.game.kickoffISO) return player.game.weekday || ''
   const kickoff = new Date(player.game.kickoffISO)
   const sameDay = kickoff.toDateString() === new Date(now).toDateString()

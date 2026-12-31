@@ -295,6 +295,7 @@ export default function App() {
         pickReport={league.pickReport}
         byeWeeks={data.byeWeeks}
         week={data.week}
+        scheduleKnown={report.scheduleKnown}
         onClose={closePlayer}
         now={now}
       />
