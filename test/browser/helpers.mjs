@@ -54,7 +54,9 @@ const sealed = new Map()
 /** The same dashboard as the refresh publishes it locked with pin: the sealed file and its stamp. */
 export function sealedDashboard(pin) {
   if (!sealed.has(pin)) {
-    const run = runRefresh({ now: NOW, env: { SITE_PIN: pin, GITHUB_REPOSITORY: 'tests/league-desk' } })
+    // Without a repository name, or it looks for a published copy that is not there,
+    // and every suite waits while it tries again.
+    const run = runRefresh({ now: NOW, env: { SITE_PIN: pin } })
     if (run.status !== 0) throw new Error(run.log)
     sealed.set(pin, run)
   }
