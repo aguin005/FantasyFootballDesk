@@ -69,3 +69,33 @@ test("ESPN's numbers from last season are never taken for this season's", () => 
   assert.deepEqual(numbers(espn.teams[1].roster, 'Lamar Jackson'), [27, 400, null])
   assert.deepEqual(numbers(espn.waivers, 'Bo Nix'), [17, 280, undefined])
 })
+
+test("a waiver column from an earlier week is not this week's advice", () => {
+  const column = (published) => runRefresh({
+    patch: answer(`
+      if (url.includes('rotowire.com/rss')) {
+        return new Response('<rss><item><title>Waiver wire pickups</title><link>https://rw.example/waivers</link><pubDate>${published}</pubDate></item></rss>')
+      }`)
+  }).data.leagues.map((league) => league.consensus.length)
+  assert.deepEqual(column('Tue, 13 Oct 2026 12:00:00 GMT'), [0, 0])
+  assert.deepEqual(column('Wed, 28 Oct 2026 12:00:00 GMT'), [2, 2])
+})
+
+test('waiver columns that hang are waited for together, not one after another', () => {
+  const { status, log } = runRefresh({
+    patch: answer(`
+      if (url.includes('rotowire.com/rss')) {
+        const items = Array.from({ length: 6 }, (_, i) => '<item><title>Waiver wire, part ' + i + '</title><link>https://slow.example/' + i + '</link></item>')
+        return new Response('<rss>' + items.join('') + '</rss>')
+      }
+      if (url.includes('slow.example')) {
+        globalThis.waiting = (globalThis.waiting || 0) + 1
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        console.log('Waiting for ' + globalThis.waiting)
+        globalThis.waiting--
+        return new Response('', { status: 503 })
+      }`)
+  })
+  assert.equal(status, 0, log)
+  assert.match(log, /Waiting for 6\n/)
+})
