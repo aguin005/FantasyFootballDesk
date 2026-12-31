@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { seasonOutline } from '../scripts/adapters/espn.mjs'
 import { byeCount, playoffPicture } from '../scripts/lib/playoffs.mjs'
 import { fixture } from './helpers/pipeline.mjs'
 
@@ -130,4 +131,21 @@ test('byes for the top seeds, and no picture without playoff settings', () => {
   assert.deepEqual(six.rows.map((row) => row.byeOdds), [1, 1, 0, 0, 0, 0, 0])
   assert.equal(playoffPicture({ id: 'x', teams: [], results: [] }, { week: 3 }), null)
   assert.equal(playoffPicture(league({ records: [[1, 1, 0, 100]], playoffTeams: 0 }), { week: 3 }), null)
+})
+
+test('the second week of a two week matchup is still to be played', () => {
+  // Seven rounds of two weeks each. Teams 2 and 3 are level and meet in the last one.
+  const matchupPeriods = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, [2 * i + 1, 2 * i + 2]]))
+  const espn = {
+    settings: { scheduleSettings: { playoffTeamCount: 2, matchupPeriodCount: 7, matchupPeriods } },
+    teams: [[1, 5, 1], [2, 3, 3], [3, 3, 3], [4, 1, 5]].map(([id, wins, losses]) => ({ id, record: { overall: { wins, losses, ties: 0, pointsFor: 1300 - id } } }))
+  }
+  const schedule = [[1, 4], [2, 3]].map(([home, away]) => ({ matchupPeriodId: 7, home: { teamId: home }, away: { teamId: away } }))
+  const teams = espn.teams.map(({ id }) => ({ teamId: id, isMine: id === 3, roster: [] }))
+  const picture = (week) => playoffPicture({ id: 'x', teams, results: [], season: seasonOutline(espn, schedule, week) }, { week })
+  for (const week of [13, 14]) {
+    assert.equal(picture(week).decided, false, `week ${week}`)
+    assert.ok(odds(picture(week))[3] > 0.3 && odds(picture(week))[3] < 0.7, `week ${week}: ${odds(picture(week))[3]}`)
+  }
+  assert.equal(picture(15).decided, true)
 })

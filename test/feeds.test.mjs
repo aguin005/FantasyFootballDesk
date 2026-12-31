@@ -55,6 +55,14 @@ test('duplicate headlines and old stories are dropped', () => {
   assert.equal(mergeNews([[item('Same story')], [item('same  STORY')]]).length, 1)
 })
 
+test('a story about several of your players is listed once, with all of them', () => {
+  const player = (playerId, leagueId = 'sleeper:1') => ({ playerId, leagueId })
+  const story = (...players) => ({ ...item('Bengals passing game clicks'), players })
+  const merged = mergeNews([[story(player('3'))], [story(player('9')), story(player('3', 'espn:2')), story(player('3'))]])
+  assert.equal(merged.length, 1)
+  assert.deepEqual(merged[0].players, [player('3'), player('9'), player('3', 'espn:2')])
+})
+
 test('parseFeed reads RSS and Atom', () => {
   const rss = `<rss><channel><item><title><![CDATA[Chase &amp; Burrow connect]]></title><link>https://a.example/1</link><pubDate>Mon, 09 Nov 2026 15:00:00 GMT</pubDate><description>&lt;p&gt;Two scores.&lt;/p&gt;</description></item></channel></rss>`
   const atom = `<feed><entry><title>Allen&#8217;s day</title><link rel="alternate" href="https://a.example/2"/><updated>2026-11-09T15:00:00Z</updated><summary>Big game</summary></entry></feed>`
@@ -63,4 +71,15 @@ test('parseFeed reads RSS and Atom', () => {
   const [second] = parseFeed(atom, 'Atom')
   assert.deepEqual([second.headline, second.url, second.published], ['Allen’s day', 'https://a.example/2', '2026-11-09T15:00:00.000Z'])
   assert.equal(normalizeName('Amon-Ra St. Brown'), 'amonra st brown')
+})
+
+test('entities are read as text, also inside escaped HTML, and a broken one costs nothing', () => {
+  const read = (title, description = '') => {
+    const [entry] = parseFeed(`<rss><item><title>${title}</title><description>${description}</description></item></rss>`, 'RSS')
+    return [entry.headline, entry.summary]
+  }
+  assert.deepEqual(read('<![CDATA[Ja&rsquo;Marr Chase &ndash; 3 TDs]]>', '&lt;p&gt;Chase&amp;rsquo;s day, caf&amp;eacute; &amp;amp; all&amp;#8230;&lt;/p&gt;'), ['Ja’Marr Chase – 3 TDs', 'Chase’s day, café & all…'])
+  assert.deepEqual(read('Odd &#99999999;one &madeup; &#x27;ok&#x27;'), ["Odd one &madeup; 'ok'", ''])
+  const [story] = parseFeed('<rss><item><title><![CDATA[Ja&rsquo;Marr Chase scores]]></title></item></rss>', 'RSS')
+  assert.deepEqual(matchToRoster([story], index).flatMap((entry) => entry.players.map((player) => player.name)), ["Ja'Marr Chase"])
 })

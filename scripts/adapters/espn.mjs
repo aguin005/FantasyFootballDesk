@@ -103,24 +103,32 @@ export function getFreeAgents(season, leagueId, week, limit = 150, slotIds = [0,
   })
 }
 
-/** Weekly projection lives in the stats array under statSourceId 1. */
-function projectedPoints(player, week) {
+/**
+ * One total from a player's stats. ESPN can list last season's numbers beside this
+ * season's under the same period numbers, so an entry for another season is skipped.
+ */
+function statTotal(player, season, sourceId, period, digits) {
   const entry = (player.stats || []).find(
-    (stat) => stat.statSourceId === 1 && stat.scoringPeriodId === week
+    (stat) =>
+      stat.statSourceId === sourceId &&
+      stat.scoringPeriodId === period &&
+      (stat.seasonId == null || String(stat.seasonId) === String(season))
   )
-  return entry?.appliedTotal != null ? Number(entry.appliedTotal.toFixed(1)) : null
+  return entry?.appliedTotal != null ? Number(Number(entry.appliedTotal).toFixed(digits)) : null
+}
+
+/** Weekly projection lives in the stats array under statSourceId 1. */
+function projectedPoints(player, season, week) {
+  return statTotal(player, season, 1, week, 1)
 }
 
 /** Points actually scored this week sit beside it under statSourceId 0. */
-function actualPoints(player, week) {
-  const entry = (player.stats || []).find(
-    (stat) => stat.statSourceId === 0 && stat.scoringPeriodId === week
-  )
-  return entry?.appliedTotal != null ? Number(entry.appliedTotal.toFixed(2)) : null
+function actualPoints(player, season, week) {
+  return statTotal(player, season, 0, week, 2)
 }
 
 /** One roster entry in the normalized shape, lineup slot and this week's points included. */
-function rosterPlayer(entry, week) {
+function rosterPlayer(entry, season, week) {
   const player = entry.playerPoolEntry?.player || {}
   const slot = LINEUP_SLOTS[entry.lineupSlotId] || 'BE'
   return {
@@ -132,9 +140,9 @@ function rosterPlayer(entry, week) {
     slot,
     starter: slot !== 'BE' && slot !== 'IR',
     injuryStatus: normalizeInjury(player.injuryStatus),
-    projected: projectedPoints(player, week),
-    points: actualPoints(player, week),
-    seasonProjected: seasonProjection(player)
+    projected: projectedPoints(player, season, week),
+    points: actualPoints(player, season, week),
+    seasonProjected: seasonProjection(player, season)
   }
 }
 
@@ -142,11 +150,8 @@ function rosterPlayer(entry, week) {
  * Rest of season projection, which is what trade evaluation needs. ESPN files the
  * full season total under scoringPeriodId 0 rather than a week number.
  */
-function seasonProjection(player) {
-  const entry = (player.stats || []).find(
-    (stat) => stat.statSourceId === 1 && stat.scoringPeriodId === 0
-  )
-  return entry?.appliedTotal != null ? Number(entry.appliedTotal.toFixed(1)) : null
+function seasonProjection(player, season) {
+  return statTotal(player, season, 1, 0, 1)
 }
 
 /**
@@ -158,7 +163,7 @@ export async function getStarters(season, leagueId, teamId, week) {
     const league = await getLeague(season, leagueId, week)
     const team = league.teams?.find((entry) => entry.id === Number(teamId))
     if (!team) return null
-    return (team.roster?.entries || []).map((entry) => rosterPlayer(entry, week)).filter((player) => player.starter)
+    return (team.roster?.entries || []).map((entry) => rosterPlayer(entry, season, week)).filter((player) => player.starter)
   } catch (error) {
     console.warn(`ESPN lineup for week ${week} unavailable for ${leagueId}: ${error.message}`)
     return null
@@ -189,7 +194,7 @@ export async function loadLeague(config, season, week, options = {}) {
   }
 
   const roster = (team.roster?.entries || []).map((entry) => ({
-    ...rosterPlayer(entry, week),
+    ...rosterPlayer(entry, season, week),
     injuryNote: null
   }))
 
@@ -210,8 +215,8 @@ export async function loadLeague(config, season, week, options = {}) {
       position: POSITIONS[player.defaultPositionId] || '',
       team: PRO_TEAMS[player.proTeamId] || 'FA',
       injuryStatus: normalizeInjury(player.injuryStatus),
-      projected: projectedPoints(player, week),
-      seasonProjected: seasonProjection(player),
+      projected: projectedPoints(player, season, week),
+      seasonProjected: seasonProjection(player, season),
       percentOwned: round(player.ownership?.percentOwned),
       ownershipChange: round(player.ownership?.percentChange),
       trendAdds: 0,
@@ -226,7 +231,7 @@ export async function loadLeague(config, season, week, options = {}) {
     name: teamName(entry),
     isMine: entry.id === Number(teamId),
     roster: (entry.roster?.entries || [])
-      .map((slot) => rosterPlayer(slot, week))
+      .map((slot) => rosterPlayer(slot, season, week))
       .filter((player) => player.position)
   }))
 
@@ -283,7 +288,8 @@ export function seasonOutline(league, schedule, week) {
     })),
     pairings: (schedule || [])
       .filter((game) => game.matchupPeriodId >= current && game.matchupPeriodId <= periods && game.home && game.away)
-      .map((game) => ({ week: Math.min(...weeksOf(game.matchupPeriodId)), a: game.home.teamId, b: game.away.teamId }))
+      // In the second week of a two week matchup the game is this week's, not last week's.
+      .map((game) => ({ week: Math.max(week, Math.min(...weeksOf(game.matchupPeriodId))), a: game.home.teamId, b: game.away.teamId }))
   }
 }
 

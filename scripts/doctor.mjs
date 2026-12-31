@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { getState } from './adapters/sleeper.mjs'
 
 /**
  * Works out which of the several things that produce an ESPN 401 is actually
@@ -18,6 +19,16 @@ const swid = (raw.swid || '').trim().replace(/^["']|["']$/g, '')
 
 function line(label, value) {
   console.log(`${label.padEnd(26)} ${value}`)
+}
+
+/** The season the refresh asks for. In January that is still last year's. */
+async function currentSeason() {
+  try {
+    return (await getState()).season
+  } catch {
+    const now = new Date()
+    return now.getUTCMonth() < 2 ? now.getUTCFullYear() - 1 : now.getUTCFullYear()
+  }
 }
 
 async function main() {
@@ -54,7 +65,7 @@ async function main() {
     return
   }
 
-  const season = new Date().getUTCFullYear()
+  const season = await currentSeason()
 
   for (const league of leagues) {
     console.log(`\nLeague ${league.leagueId}\n`)

@@ -96,11 +96,23 @@ test('the waiver board ranks free agents and carries the bye plan', () => {
   }
 })
 
+test('a free agent defense carries its adds across Sleeper on both platforms', () => {
+  for (const entry of data.leagues) {
+    const chargers = entry.waivers.find((p) => p.position === 'DEF' && p.team === 'LAC')
+    assert.equal(chargers.trendAdds, 1800, entry.platform)
+    assert.ok(chargers.reasons.includes('Added by 1,800 Sleeper managers in the last 24 hours'), chargers.reasons.join(', '))
+  }
+})
+
 test('feed stories match rostered players, and waiver columns are read', () => {
   const headlines = data.news.map((story) => story.headline)
   assert.ok(headlines.includes("Bijan Robinson's workload keeps growing"), 'a possessive still matches')
   assert.ok(headlines.includes('Allen sharp in practice'))
   assert.ok(!headlines.some((headline) => headline.includes('Mahomes')))
+  for (const headline of ["Bijan Robinson's workload keeps growing", 'Allen sharp in practice']) {
+    const players = data.news.find((story) => story.headline === headline).players
+    assert.deepEqual(players.map((p) => p.leagueId), ['sleeper:L1', 'espn:123'], `${headline}: shown in both leagues`)
+  }
   for (const entry of data.leagues) {
     assert.deepEqual(entry.consensus.map((row) => row.name).sort(), ['Jake Ferguson', 'Jalen Coker'], 'named, and not after the word drop')
   }

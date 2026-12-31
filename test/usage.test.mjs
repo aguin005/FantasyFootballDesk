@@ -10,7 +10,7 @@ import { parseCSV } from '../scripts/lib/csv.mjs'
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-test-'))
 fs.mkdirSync(path.join(dir, '.cache'))
 process.chdir(dir)
-const { applyDepth, depthRows, loadCSV, loadUsage } = await import('../scripts/lib/usage.mjs')
+const { applyDepth, depthRows, loadCSV, loadUsage, usageNotes } = await import('../scripts/lib/usage.mjs')
 
 const HEADER = 'dt,team,player_name,espn_id,gsis_id,pos_grp_id,pos_grp,pos_id,pos_name,pos_abb,pos_slot,pos_rank'
 const line = (dt, id, pos, rank, name = 'Some Player') => `${dt},BUF,${name},${id},00-1,21,3WR 1TE,1,Position,${pos},1,${rank}`
@@ -116,6 +116,28 @@ test('last season is read when this one is missing, and other readers still get 
     assert.equal(fs.readFileSync(path.join('.cache', 'nflverse-depth_charts-depth_charts_2025.csv'), 'utf8'), file(LINES))
     // Again, now from the cached file.
     assert.deepEqual([...(await loadUsage(2026))], [...usage])
+  } finally {
+    globalThis.fetch = fetch
+    console.log = log
+  }
+})
+
+test("one missing file does not mark this season's other numbers as last season's", async () => {
+  const served = {
+    'stats_player/stats_player_week_2028.csv': 'player_id,week,target_share\n00-1,1,0.3\n00-1,2,0.1\n',
+    'snap_counts/snap_counts_2027.csv': 'pfr_player_id,week,offense_pct\nA,17,0.5\nA,18,0.7\n',
+    'depth_charts/depth_charts_2028.csv': file([])
+  }
+  const { fetch } = globalThis
+  const { log } = console
+  globalThis.fetch = async (url) => {
+    const name = Object.keys(served).find((key) => url.endsWith(key))
+    return new Response(name ? served[name] : 'Not Found', { status: name ? 200 : 404 })
+  }
+  console.log = () => {}
+  try {
+    // The players file is still cached from the test before.
+    assert.deepEqual(usageNotes((await loadUsage(2028)).get('1')), ['Played 60% of snaps last season', 'Saw 10% of targets'])
   } finally {
     globalThis.fetch = fetch
     console.log = log

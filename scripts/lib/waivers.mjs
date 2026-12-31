@@ -168,11 +168,12 @@ function buildReasons(parts, player, baselines) {
       }
     }
     if (part.key === 'trend' && part.raw > 0) {
-      reasons.push(`Added by ${part.raw.toLocaleString()} Sleeper managers in the last 24 hours`)
+      reasons.push(`Added by ${part.raw.toLocaleString()} Sleeper manager${part.raw === 1 ? '' : 's'} in the last 24 hours`)
     }
-    if (part.key === 'ownershipChange') {
-      const direction = part.raw >= 0 ? 'up' : 'down'
-      reasons.push(`Rostered percentage ${direction} ${Math.abs(part.raw)} points today`)
+    if (part.key === 'ownershipChange' && part.raw !== 0) {
+      const direction = part.raw > 0 ? 'up' : 'down'
+      const change = Math.abs(part.raw)
+      reasons.push(`Rostered percentage ${direction} ${change} point${change === 1 ? '' : 's'} today`)
     }
   }
   // Role notes come from nflverse and are already written as sentences.
