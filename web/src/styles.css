@@ -2092,6 +2092,7 @@ img {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 
 .player-head .player-sub {
