@@ -28,19 +28,19 @@ export async function loadUsage(season) {
       loadSeasonCSV('depth_charts', `depth_charts_${season}.csv`, season, loadDepthCharts)
     ])
 
-    const stale = weekly.usedSeason !== season || snaps.usedSeason !== season
+    // Each file on its own, since one can be missing while the other is up to date.
+    const oldTargets = weekly.usedSeason !== season
+    const oldSnaps = snaps.usedSeason !== season
 
     const usage = new Map()
-    applyTargets(usage, weekly.rows, idMap.byGsis, stale)
-    applySnaps(usage, snaps.rows, idMap.byPfr, stale)
+    applyTargets(usage, weekly.rows, idMap.byGsis, oldTargets)
+    applySnaps(usage, snaps.rows, idMap.byPfr, oldSnaps)
     applyDepth(usage, depth.rows)
-    if (stale) {
-      console.log(
-        `No ${season} game data published yet, so snap and target share come from ${weekly.usedSeason}.`
-      )
-      for (const entry of usage.values()) {
-        if (entry.snapPct != null || entry.targetShare != null) entry.stale = true
-      }
+    if (oldTargets) console.log(`No ${season} player stats, so target share comes from ${weekly.usedSeason}`)
+    if (oldSnaps) console.log(`No ${season} snap counts, so snap share comes from ${snaps.usedSeason}`)
+    for (const entry of usage.values()) {
+      entry.staleTargets = oldTargets && entry.targetShare != null
+      entry.staleSnaps = oldSnaps && entry.snapPct != null
     }
 
     console.log(`Usage data covers ${usage.size} players`)
@@ -74,7 +74,8 @@ function entryFor(usage, espnId) {
       touchesPerGame: null,
       depthRank: null,
       depthPosition: null,
-      stale: false
+      staleTargets: false,
+      staleSnaps: false
     })
   }
   return usage.get(espnId)
@@ -314,13 +315,14 @@ async function readAsset(assetPath, label) {
 export function usageNotes(entry) {
   if (!entry) return []
   const notes = []
-  const suffix = entry.stale ? ' last season' : ''
+  const snapSuffix = entry.staleSnaps ? ' last season' : ''
+  const suffix = entry.staleTargets ? ' last season' : ''
 
   // A zero here means the player did not take a snap, which is not worth a line.
   if (entry.snapPct > 0) {
     const direction =
       entry.snapTrend > 4 ? ', trending up' : entry.snapTrend < -4 ? ', trending down' : ''
-    notes.push(`Played ${entry.snapPct}% of snaps${suffix}${direction}`)
+    notes.push(`Played ${entry.snapPct}% of snaps${snapSuffix}${direction}`)
   }
   if (entry.targetShare > 0) {
     notes.push(`Saw ${entry.targetShare}% of targets${suffix}`)

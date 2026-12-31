@@ -288,7 +288,8 @@ export function seasonOutline(league, schedule, week) {
     })),
     pairings: (schedule || [])
       .filter((game) => game.matchupPeriodId >= current && game.matchupPeriodId <= periods && game.home && game.away)
-      .map((game) => ({ week: Math.min(...weeksOf(game.matchupPeriodId)), a: game.home.teamId, b: game.away.teamId }))
+      // In the second week of a two week matchup the game is this week's, not last week's.
+      .map((game) => ({ week: Math.max(week, Math.min(...weeksOf(game.matchupPeriodId))), a: game.home.teamId, b: game.away.teamId }))
   }
 }
 
