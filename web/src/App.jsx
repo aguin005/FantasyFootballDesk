@@ -20,7 +20,7 @@ import { usePullToRefresh } from './lib/usePullToRefresh.js'
 import { useNow, useOnline, useScrolled, useVisible } from './lib/hooks.js'
 import { useSetting } from './lib/storage.js'
 import { useSeenChanges } from './lib/seen.js'
-import { gamesOn, useLive, withLive } from './lib/live.js'
+import { allKickedOff, gamesOn, useLive, withLive } from './lib/live.js'
 import { lineupReport, onGameClock, openSlots, resolvePlayer } from './lib/lineup.js'
 import { matchupReport } from './lib/matchup.js'
 import { byeReport } from './lib/byes.js'
@@ -69,7 +69,8 @@ export default function App() {
   const live = useLive(data, visible, now)
   const leagues = useMemo(() => withLive(data, live), [data, live])
   const league = leagues.find((entry) => entry.id === leagueId) || leagues[0] || null
-  const report = useMemo(() => (league ? lineupReport(league.roster, now, openSlots(league)) : null), [league, now])
+  const over = allKickedOff(data?.schedule, now)
+  const report = useMemo(() => (league ? lineupReport(league.roster, now, { slots: openSlots(league), over }) : null), [league, now, over])
   // The points are as of the live answer when there is one, the refresh otherwise.
   const scoredAt = league?.liveAt ? new Date(league.liveAt).toISOString() : data?.generatedAt
   const matchup = useMemo(() => matchupReport(league, scoredAt, now), [league, scoredAt, now])

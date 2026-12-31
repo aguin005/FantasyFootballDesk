@@ -36,6 +36,12 @@ export function gamesOn(schedule, now = Date.now()) {
   })
 }
 
+/** True once the week's last NFL game has kicked off, from when no lineup can change. */
+export function allKickedOff(schedule, now = Date.now()) {
+  const games = schedule?.games || []
+  return games.length > 0 && games.every((game) => now >= Date.parse(game.kickoffISO))
+}
+
 /** How often to ask Sleeper right now. */
 export function liveInterval(schedule, now = Date.now()) {
   return gamesOn(schedule, now) ? GAME_EVERY_MS : IDLE_EVERY_MS

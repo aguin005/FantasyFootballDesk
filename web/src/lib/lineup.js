@@ -180,9 +180,11 @@ export function openSlots(league) {
  * never blocks a better combination (a bench RB into the RB slot and a bench WR
  * into flex can beat the RB into flex alone). Starters whose games have kicked off
  * are locked on both platforms and left alone. slots are the lineup spots nobody
- * is in, each filled by the best bench player who is not needed for a swap.
+ * is in, each filled by the best bench player who is not needed for a swap. over
+ * says every NFL game of the week has kicked off, when there is no one left to
+ * cover a hole with.
  */
-export function lineupReport(roster, now = Date.now(), slots = []) {
+export function lineupReport(roster, now = Date.now(), { slots = [], over = false } = {}) {
   const known = scheduleKnown(roster)
   const starters = roster.filter((player) => player.starter)
   const bench = roster.filter((player) => !player.starter && !isReserve(player))
@@ -218,12 +220,13 @@ export function lineupReport(roster, now = Date.now(), slots = []) {
 
   // Starters who will not play and have nobody on the bench to cover them.
   const stranded = starters
-    .filter((player) => !isLocked(player, now) && reasonFor(player) && !taken.has(player.playerId))
+    .filter((player) => !over && !isLocked(player, now) && reasonFor(player) && !taken.has(player.playerId))
     .map((player) => ({ starter: player, reason: reasonFor(player) }))
 
-  // Lineup spots nobody is in, worth a word as long as someone could still fill them.
-  const empty = roster.some((player) => gameState(player, now) === 'upcoming')
-    ? slots.map((slot) => {
+  // Lineup spots nobody is in.
+  const empty = over
+    ? []
+    : slots.map((slot) => {
         const replacement =
           available
             .filter((player) => !taken.has(player.playerId) && canFill(slot, player))
@@ -231,12 +234,13 @@ export function lineupReport(roster, now = Date.now(), slots = []) {
         if (replacement) taken.add(replacement.playerId)
         return { slot, replacement }
       })
-    : []
 
   // Questionable starters are worth a look before kickoff, not an automatic swap.
+  // One on bye has no kickoff.
   const watch = starters
     .filter(
       (player) =>
+        !reasonFor(player) &&
         !taken.has(player.playerId) &&
         !isLocked(player, now) &&
         injuryLevel(player.injuryStatus) === 1

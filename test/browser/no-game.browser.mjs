@@ -76,5 +76,22 @@ export default async function run(browser) {
     await context.close()
   }
 
+  // A questionable starter on bye is one alert, not two, and none at all once the
+  // week's last game has kicked off, when nobody can cover for him.
+  {
+    const data = dashboard()
+    data.leagues[0].roster.find((player) => player.name === 'Pat Freiermuth').injuryStatus = 'QUESTIONABLE'
+    const before = await open(browser, data, { errors })
+    const alerts = before.page.locator('#today-lineup').locator('xpath=ancestor::section[1]').locator('.row', { hasText: 'Freiermuth' })
+    assert.deepEqual(await alerts.locator('.name').allInnerTexts(), ['Pat Freiermuth is on bye'])
+    await before.context.close()
+
+    data.generatedAt = '2026-11-10T02:00:00Z'
+    const after = await open(browser, data, { errors, at: data.generatedAt })
+    await after.page.locator('.all-clear', { hasText: 'Every game has kicked off' }).waitFor()
+    assert.equal(await after.page.locator('.tab-dot').count(), 0)
+    await after.context.close()
+  }
+
   assert.deepEqual(errors, [])
 }
