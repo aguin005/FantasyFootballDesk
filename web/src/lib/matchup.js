@@ -14,16 +14,17 @@ const EVEN_MARGIN = 0.5
  * Judged as of the moment the data was pulled rather than now, because the points
  * are a snapshot from that moment. Before kickoff it is the projection. During the
  * game it is the points so far plus the share of the projection still to be played.
- * After the game it is what they scored.
+ * After the game it is what they scored, and no score on file, which is how ESPN
+ * lists a player who never took the field, is no points.
  */
 export function expectedPoints(player, asOf, known = true) {
   const projected = player.projected ?? 0
   if (!known) return player.points ? Math.max(player.points, projected) : projected
   if (!player.game) return player.points ?? 0
   const start = Date.parse(player.game.kickoffISO)
-  if (!Number.isFinite(start) || asOf < start || player.points == null) return projected
+  if (!Number.isFinite(start) || asOf < start) return projected
   const left = Math.max(0, 1 - (asOf - start) / GAME_MS)
-  return player.points + projected * left
+  return (player.points ?? 0) + projected * left
 }
 
 /**
