@@ -760,9 +760,9 @@ use only some of them, list their names in `newsFeeds` in the config. Underdog h
 their player notes are app only.
 
 The fantasy sites among them also publish the waiver and streaming columns that Writers' picks on the
-Waivers tab is built from. Each column is read in full, but only the article itself: menus, related
-links, and trending sidebars name players too, and counting those would read as a recommendation.
-Players who are out this week are left out too, since a column names an injured starter to explain
+Waivers tab is built from, counting only the past week's. Each column is read in full, but only the
+article itself: menus, related links, and trending sidebars name players too, and counting those
+would read as a recommendation. Players who are out this week are left out too, since a column names an injured starter to explain
 why that player's backup is the add, which had Jayden Daniels showing as a pick from three writers.
 
 ESPN's JSON feed tags articles with athlete ids, which is exact. Everything else is RSS with no ids,

@@ -155,6 +155,13 @@ async function main() {
     }
   }
 
+  // Stops before anything is written, so the last good copy stays.
+  if (leagues.length === 0) {
+    for (const problem of problems) console.warn(`Problem: ${problem}`)
+    console.error('No leagues loaded. Check leagues.config.json and your ESPN secrets.')
+    process.exit(1)
+  }
+
   for (const league of leagues) {
     for (const player of league.roster) {
       enrich(player, crosswalk, newsByPlayer, injuriesByPlayer, usage)
@@ -312,11 +319,6 @@ async function main() {
     `Wrote ${leagues.length} leagues, ${fresh} new changes, ${current.changes.length} on the board`
   )
   for (const problem of problems) console.warn(`Problem: ${problem}`)
-
-  if (leagues.length === 0) {
-    console.error('No leagues loaded. Check leagues.config.json and your ESPN secrets.')
-    process.exit(1)
-  }
 }
 
 /**

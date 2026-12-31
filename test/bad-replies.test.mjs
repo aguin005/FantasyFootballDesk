@@ -112,3 +112,16 @@ test('What changed survives one failed try at the published copy', () => {
   })
   assert.deepEqual(data.changes, [{ ...change, isNew: false }], log)
 })
+
+test('when no league loads the last good copy stays', () => {
+  const good = runRefresh()
+  const bad = runRefresh({
+    dir: good.dir,
+    now: '2026-11-03T17:00:00Z',
+    patch: answer(`if (url.includes('/user/') || url.includes('leagues/123')) return new Response('', { status: 403 })`)
+  })
+  assert.equal(bad.status, 1)
+  assert.match(bad.log, /Problem: ESPN 123: .*cookies/)
+  assert.deepEqual(bad.data, good.data)
+  assert.deepEqual(bad.stamp, good.stamp)
+})
