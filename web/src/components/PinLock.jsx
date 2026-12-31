@@ -66,8 +66,10 @@ export default function PinLock({ onUnlock }) {
   useEffect(() => {
     const onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (/^\d$/.test(event.key)) press(event.key)
-      else if (event.key === 'Backspace') press('delete')
+      if (/^\d$/.test(event.key)) {
+        // Held a moment too long, a key repeats itself, and six of one digit would count as a wrong PIN.
+        if (!event.repeat) press(event.key)
+      } else if (event.key === 'Backspace') press('delete')
       else return
       event.preventDefault()
     }

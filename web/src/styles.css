@@ -721,6 +721,8 @@ img {
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.035em;
+  /* A team name can be one long word. */
+  overflow-wrap: anywhere;
 }
 
 .section-head .section-meta {
@@ -2958,6 +2960,10 @@ a.row:active {
   margin-bottom: 10px;
 }
 
+.swap-head:last-child {
+  margin-bottom: 0;
+}
+
 .swap-tags {
   display: flex;
   align-items: center;
@@ -3309,6 +3315,8 @@ a.story-headline:active {
 
 .trade-columns {
   display: grid;
+  /* Not the implicit auto column, which a long name widens past the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -3485,7 +3493,7 @@ a.story-headline:active {
   }
 
   .trade-columns {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 
@@ -3537,7 +3545,7 @@ a.story-headline:active {
     font-size: 16px;
   }
 
-  .avatar {
+  .avatar:not(.avatar-lg) {
     width: 34px;
     height: 34px;
   }

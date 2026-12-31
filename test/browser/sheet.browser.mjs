@@ -5,7 +5,10 @@ import { dashboard, open } from './helpers.mjs'
 // finger was, so the second tap of a double tap on Close presses nothing.
 export default async function run(browser) {
   const errors = []
-  const { context, page } = await open(browser, dashboard(), { errors })
+  const data = dashboard()
+  // A player who has not played since week 2.
+  for (const { roster } of data.leagues) roster.find((player) => player.name === 'Geno Smith').gameLog.weeks.length = 2
+  const { context, page } = await open(browser, data, { errors })
   await page.getByRole('navigation').getByText('Lineup').tap()
   const row = page.locator('main button.row')
   await row.filter({ hasText: 'Aubrey' }).tap()
@@ -39,6 +42,23 @@ export default async function run(browser) {
   assert.equal(seen.finger, null, 'a second tap on Close hits nothing')
   assert.equal(seen.other, seen.expected, 'any other row takes taps at once')
   assert.equal(seen.locked, false, 'the page scrolls at once')
+  await page.locator('.sheet-layer').waitFor({ state: 'detached' })
+
+  // Another player opened while the first one leaves: the chart had kept the week
+  // it was on, which crashed the app for a player with fewer weeks, and the sheet
+  // had stayed scrolled down.
+  await row.filter({ hasText: 'Doubs' }).tap()
+  await page.locator('.sheet-layer.is-open').waitFor()
+  await page.locator('.sheet-body').evaluate((body) => (body.scrollTop = 200))
+  await page.evaluate(async () => {
+    document.querySelector('.sheet-close').click()
+    await new Promise(requestAnimationFrame)
+    ;[...document.querySelectorAll('main button.row')].find((node) => node.textContent.includes('Geno Smith')).click()
+  })
+  await page.locator('.sheet-layer.is-open #player-sheet-title', { hasText: 'Geno Smith' }).waitFor()
+  assert.match(await page.locator('.chart-readout').innerText(), /^12\.0 points\s+Week 2 /, 'the chart shows his own latest week')
+  assert.equal(await page.locator('.sheet-body').evaluate((body) => body.scrollTop), 0, 'the sheet starts at the top')
+  await page.locator('.sheet-close').tap()
   await page.locator('.sheet-layer').waitFor({ state: 'detached' })
 
   // Another sheet opened while the first one leaves keeps the page behind it locked.

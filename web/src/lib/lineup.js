@@ -158,15 +158,33 @@ export function sitReason(player, known = true) {
 }
 
 /**
+ * The lineup spots nobody is in. A live answer names them itself, since a starter
+ * added after the refresh is not on this roster yet. ESPN's data does not say
+ * which spots a lineup has, so there it is always none.
+ */
+export function openSlots(league) {
+  if (league.openSlots) return league.openSlots
+  const open = [...(league.lineupSlots || [])]
+  for (const player of league.roster) {
+    const index = player.starter ? open.indexOf(slotOf(player)) : -1
+    if (index >= 0) open.splice(index, 1)
+  }
+  return open
+}
+
+/**
  * Everything the lineup views need to know, worked out once.
  *
  * Swaps are chosen for the lineup as a whole rather than slot by slot, so one bench
  * player is never offered as the answer to two slots, and the single biggest gain
  * never blocks a better combination (a bench RB into the RB slot and a bench WR
  * into flex can beat the RB into flex alone). Starters whose games have kicked off
- * are locked on both platforms and left alone.
+ * are locked on both platforms and left alone. slots are the lineup spots nobody
+ * is in, each filled by the best bench player who is not needed for a swap. over
+ * says every NFL game of the week has kicked off, when there is no one left to
+ * cover a hole with.
  */
-export function lineupReport(roster, now = Date.now()) {
+export function lineupReport(roster, now = Date.now(), { slots = [], over = false } = {}) {
   const known = scheduleKnown(roster)
   const starters = roster.filter((player) => player.starter)
   const bench = roster.filter((player) => !player.starter && !isReserve(player))
@@ -202,13 +220,27 @@ export function lineupReport(roster, now = Date.now()) {
 
   // Starters who will not play and have nobody on the bench to cover them.
   const stranded = starters
-    .filter((player) => !isLocked(player, now) && reasonFor(player) && !taken.has(player.playerId))
+    .filter((player) => !over && !isLocked(player, now) && reasonFor(player) && !taken.has(player.playerId))
     .map((player) => ({ starter: player, reason: reasonFor(player) }))
 
+  // Lineup spots nobody is in.
+  const empty = over
+    ? []
+    : slots.map((slot) => {
+        const replacement =
+          available
+            .filter((player) => !taken.has(player.playerId) && canFill(slot, player))
+            .sort((a, b) => (b.projected ?? -1) - (a.projected ?? -1))[0] || null
+        if (replacement) taken.add(replacement.playerId)
+        return { slot, replacement }
+      })
+
   // Questionable starters are worth a look before kickoff, not an automatic swap.
+  // One on bye has no kickoff.
   const watch = starters
     .filter(
       (player) =>
+        !reasonFor(player) &&
         !taken.has(player.playerId) &&
         !isLocked(player, now) &&
         injuryLevel(player.injuryStatus) === 1
@@ -235,8 +267,9 @@ export function lineupReport(roster, now = Date.now()) {
     reserve: roster.filter(isReserve),
     swaps,
     stranded,
+    empty,
     watch,
-    urgentCount: swaps.filter((swap) => swap.urgent).length + stranded.length,
+    urgentCount: swaps.filter((swap) => swap.urgent).length + stranded.length + empty.length,
     projectedTotal: starters.reduce((sum, player) => sum + (player.projected ?? 0), 0),
     pointsAdded: swaps.reduce((sum, swap) => sum + Math.max(0, swap.gain), 0),
     lockedCount: starters.filter((player) => isLocked(player, now)).length,
@@ -318,6 +351,8 @@ export function coversRoster(player, rosterIds) {
  * Finds the fullest record of a player anywhere in a league. Change entries and
  * news chips only carry a name and an image, while the roster and waiver records
  * carry projections, usage, and news, which is what the player sheet shows.
+ * A change entry also says whether you started the player, which is over once
+ * they are no longer on your roster.
  */
 export function resolvePlayer(league, player) {
   if (!league || !player) return player
@@ -329,13 +364,13 @@ export function resolvePlayer(league, player) {
   ]
   for (const [kind, list] of sources) {
     const match = (list || []).find((entry) => entry.playerId === id)
-    if (match) return { ...player, ...match, context: player.context || kind }
+    if (match) return { ...player, starter: false, ...match, context: player.context || kind }
   }
   for (const team of league.teams || []) {
     const match = team.roster.find((entry) => entry.playerId === id)
-    if (match) return { ...player, ...match, ownerName: team.isMine ? null : team.name }
+    if (match) return { ...player, starter: false, ...match, ownerName: team.isMine ? null : team.name }
   }
-  return player
+  return { ...player, starter: false }
 }
 
 /** Every story in the feed that names this player, newest first, without repeats. */

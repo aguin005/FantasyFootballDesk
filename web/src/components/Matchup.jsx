@@ -2,6 +2,8 @@ import Sheet from './Sheet.jsx'
 import Icon from './Icon.jsx'
 import { Pill, Section, SlotPill } from './ui.jsx'
 import { clockTime, formatPoints, kickoffLabel, plural, signed } from '../lib/format.js'
+import { hasNoTeam } from '../lib/lineup.js'
+import { useLast } from '../lib/hooks.js'
 import { lastResult } from '../lib/matchup.js'
 import { chanceLabel, gainLabel, itemLine, itemNote, playerLabel, swapLine } from '../lib/prep.js'
 
@@ -103,8 +105,14 @@ function Side({ side, started, behind, end }) {
   )
 }
 
+/** One decimal, or two for a win by so little that one would read 0.0. */
+function marginDigits(margin) {
+  const by = Math.abs(margin)
+  return by >= 0.005 && by < 0.05 ? 2 : 1
+}
+
 function verdict({ final, outcome, margin }) {
-  const by = formatPoints(Math.abs(margin))
+  const by = formatPoints(Math.abs(margin), marginDigits(margin))
   if (final) return outcome === 'even' ? 'Tied' : outcome === 'ahead' ? `Won by ${by}` : `Lost by ${by}`
   if (outcome === 'even') return 'Dead even on projection'
   return outcome === 'ahead' ? `Projected to win by ${by}` : `Projected to lose by ${by}`
@@ -115,7 +123,8 @@ function verdict({ final, outcome, margin }) {
  * headed by the end of their game, so a player halfway through a big day reads
  * higher than their pregame projection.
  */
-export function MatchupSheet({ open, matchup, prep, now, onClose }) {
+export function MatchupSheet({ open, matchup: current, prep, live, now, onClose }) {
+  const matchup = useLast(current)
   return (
     <Sheet open={open} onClose={onClose} labelledBy="matchup-sheet-title">
       {matchup && (
@@ -126,7 +135,7 @@ export function MatchupSheet({ open, matchup, prep, now, onClose }) {
           <div className="h2h-head">
             <TeamTotal side={matchup.me} started={matchup.started} />
             <span className={`h2h-margin ${OUTCOME_TONE[matchup.outcome]}`}>
-              {signed(matchup.margin)}
+              {signed(matchup.margin, marginDigits(matchup.margin))}
               <small>{matchup.final ? 'final' : 'proj'}</small>
             </span>
             <TeamTotal side={matchup.them} started={matchup.started} end />
@@ -153,7 +162,7 @@ export function MatchupSheet({ open, matchup, prep, now, onClose }) {
           {prep && <Series prep={prep} />}
 
           <p className="section-foot">
-            Scores are as of the last refresh. Projections blend points scored so far with what is left
+            {live ? 'Scores come straight from Sleeper.' : 'Scores are as of the last refresh.'} Projections blend points scored so far with what is left
             of each game.
             {prep &&
               " The win chance treats each starter's score as a spread around their projection, wider for players whose weekly scores swing more, and narrower as their game is played."}
@@ -182,7 +191,7 @@ function Starter({ row, now, end }) {
     <span className={end ? 'h2h-player is-end' : 'h2h-player'}>
       <span className="h2h-name">{shortName(player)}</span>
       <span className="h2h-meta">
-        {player.team} · {status(player, state, now)}
+        {[player.team, status(player, state, now)].filter(Boolean).join(' · ')}
       </span>
       <span className="h2h-points">
         <span className="h2h-score">{started ? formatPoints(player.points ?? 0) : '-'}</span>
@@ -195,7 +204,9 @@ function Starter({ row, now, end }) {
 function status(player, state, now) {
   if (state === 'live') return 'Live'
   if (state === 'played') return 'Played'
-  if (!player.game) return 'Bye'
+  // Still to play without a game: the schedule did not load.
+  if (!player.game && state === 'upcoming') return null
+  if (!player.game) return hasNoTeam(player) ? 'No NFL team' : 'Bye'
   if (!player.game.kickoffISO) return player.game.weekday || ''
   const kickoff = new Date(player.game.kickoffISO)
   const sameDay = kickoff.toDateString() === new Date(now).toDateString()
@@ -246,6 +257,7 @@ const ITEM_LOOK = {
   start: { icon: 'swap', tone: 'orange' },
   pickup: { icon: 'waivers', tone: 'orange' },
   hole: { icon: 'alert', tone: 'red' },
+  empty: { icon: 'alert', tone: 'red' },
   upgrade: { icon: 'waivers', tone: 'green' },
   swing: { icon: 'bolt' }
 }

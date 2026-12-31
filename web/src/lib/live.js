@@ -36,6 +36,12 @@ export function gamesOn(schedule, now = Date.now()) {
   })
 }
 
+/** True once the week's last NFL game has kicked off, from when no lineup can change. */
+export function allKickedOff(schedule, now = Date.now()) {
+  const games = schedule?.games || []
+  return games.length > 0 && games.every((game) => now >= Date.parse(game.kickoffISO))
+}
+
 /** How often to ask Sleeper right now. */
 export function liveInterval(schedule, now = Date.now()) {
   return gamesOn(schedule, now) ? GAME_EVERY_MS : IDLE_EVERY_MS
@@ -55,6 +61,12 @@ function starterSlots(lineupSlots, starters) {
     if (playerId && playerId !== '0') slots.set(String(playerId), lineupSlots[index] || 'FLEX')
   })
   return slots
+}
+
+/** The lineup spots nobody is in, or undefined when the lineup is unknown. */
+function openSlots(lineupSlots, starters) {
+  if (!Array.isArray(lineupSlots) || !Array.isArray(starters)) return undefined
+  return lineupSlots.filter((_, index) => !starters[index] || starters[index] === '0')
 }
 
 /**
@@ -114,6 +126,7 @@ export function applyLive(league, entries, at, week = league?.matchup?.week ?? n
       return entry ? { ...team, roster: overlay(team.roster, entry) } : team
     }),
     matchup,
+    openSlots: openSlots(league.lineupSlots, mine.starters),
     liveAt: at
   }
 }

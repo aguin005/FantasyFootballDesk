@@ -20,8 +20,8 @@ import { usePullToRefresh } from './lib/usePullToRefresh.js'
 import { useNow, useOnline, useScrolled, useVisible } from './lib/hooks.js'
 import { useSetting } from './lib/storage.js'
 import { useSeenChanges } from './lib/seen.js'
-import { gamesOn, useLive, withLive } from './lib/live.js'
-import { lineupReport, onGameClock, resolvePlayer } from './lib/lineup.js'
+import { allKickedOff, gamesOn, useLive, withLive } from './lib/live.js'
+import { lineupReport, onGameClock, openSlots, resolvePlayer } from './lib/lineup.js'
 import { matchupReport } from './lib/matchup.js'
 import { byeReport } from './lib/byes.js'
 import { prepReport } from './lib/prep.js'
@@ -69,7 +69,8 @@ export default function App() {
   const live = useLive(data, visible, now)
   const leagues = useMemo(() => withLive(data, live), [data, live])
   const league = leagues.find((entry) => entry.id === leagueId) || leagues[0] || null
-  const report = useMemo(() => (league ? lineupReport(league.roster, now) : null), [league, now])
+  const over = allKickedOff(data?.schedule, now)
+  const report = useMemo(() => (league ? lineupReport(league.roster, now, { slots: openSlots(league), over }) : null), [league, now, over])
   // The points are as of the live answer when there is one, the refresh otherwise.
   const scoredAt = league?.liveAt ? new Date(league.liveAt).toISOString() : data?.generatedAt
   const matchup = useMemo(() => matchupReport(league, scoredAt, now), [league, scoredAt, now])
@@ -132,6 +133,14 @@ export default function App() {
   const closeMatchup = useCallback(() => setMatchupOpen(false), [])
   const closeSchedule = useCallback(() => setScheduleOpen(false), [])
   const closeStandings = useCallback(() => setStandingsOpen(false), [])
+
+  // A new week can take away the matchup or the standings while their sheet is open.
+  const hasMatchup = Boolean(matchup)
+  const hasStandings = Boolean(league?.playoffs)
+  useEffect(() => {
+    if (!hasMatchup) setMatchupOpen(false)
+    if (!hasStandings) setStandingsOpen(false)
+  }, [hasMatchup, hasStandings])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -295,10 +304,11 @@ export default function App() {
         pickReport={league.pickReport}
         byeWeeks={data.byeWeeks}
         week={data.week}
+        scheduleKnown={report.scheduleKnown}
         onClose={closePlayer}
         now={now}
       />
-      <MatchupSheet open={matchupOpen} matchup={matchup} prep={prep} now={now} onClose={closeMatchup} />
+      <MatchupSheet open={matchupOpen} matchup={matchup} prep={prep} live={Boolean(league.liveAt)} now={now} onClose={closeMatchup} />
       <StandingsSheet open={standingsOpen} picture={league.playoffs} week={data.week} onClose={closeStandings} />
       {data.schedule?.games?.length > 0 && <ScheduleTab onOpen={() => setScheduleOpen(true)} inert={sheetOpen} />}
       <SchedulePanel

@@ -19,20 +19,27 @@
 const WEIGHTS = { projection: 0.45, implied: 0.4, spread: 0.15 }
 
 export function rateDefenses(freeAgents = [], mine = []) {
+  const everyone = [...freeAgents, ...mine]
+  // No one with a game means the schedule did not load, not that everyone is on
+  // bye. The projection alone decides then.
+  const known = everyone.some((player) => player.game)
+  // The same for next week, which week 18 does not have.
+  const nextKnown = everyone.some((player) => player.nextGame)
   // One scale across everyone, yours included, so your defense's score means the
   // same thing as the options it is being compared with.
-  const pool = [...freeAgents, ...mine].filter((player) => player.game)
+  const pool = everyone.filter((player) => player.game || !known)
   const scales = {
     projection: scale(pool.map((player) => player.projected)),
-    implied: scale(pool.map((player) => player.game.opponentImplied)),
-    spread: scale(pool.map((player) => player.game.spread))
+    implied: scale(pool.map((player) => player.game?.opponentImplied)),
+    spread: scale(pool.map((player) => player.game?.spread))
   }
 
   const rate = (player) => {
-    if (!player.game) {
-      return { player, score: 0, grade: 'bye', reasons: ['On bye this week'] }
+    const next = nextWeekLabel(player, nextKnown)
+    if (!player.game && known) {
+      return { player, score: 0, grade: 'bye', reasons: ['On bye this week'], next }
     }
-    const { opponentImplied, spread, opponent } = player.game
+    const { opponentImplied, spread, opponent } = player.game || {}
     const parts = [
       [WEIGHTS.projection, scales.projection(player.projected)],
       [WEIGHTS.implied, flip(scales.implied(opponentImplied))],
@@ -45,6 +52,7 @@ export function rateDefenses(freeAgents = [], mine = []) {
     return {
       player,
       score,
+      next,
       grade: score >= 70 ? 'great' : score >= 45 ? 'solid' : 'tough',
       reasons: [
         opponentImplied != null ? `${opponent} expected to score ${opponentImplied.toFixed(1)}` : null,
@@ -65,10 +73,11 @@ export const GRADE_TONE = { great: 'green', solid: 'blue', tough: 'orange', bye:
 
 /**
  * "Next week at ATL (21.4)", the opponent's implied points in brackets, for a
- * list row where there is room for little else.
+ * list row where there is room for little else. known says whether there is a
+ * schedule for next week, since without one no game does not mean a bye.
  */
-export function nextWeekLabel(player) {
-  if (player.nextGame === undefined) return null
+export function nextWeekLabel(player, known = true) {
+  if (player.nextGame === undefined || (!player.nextGame && !known)) return null
   if (!player.nextGame) return 'Bye next week'
   const implied = player.nextGame.opponentImplied
   return `Next week ${player.nextGame.matchup}${implied != null ? ` (${implied.toFixed(1)})` : ''}`

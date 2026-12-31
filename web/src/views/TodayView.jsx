@@ -198,7 +198,7 @@ function LineupCheck({ report, byes, handcuffs, weather, onOpenPlayer, onNavigat
   const urgent = report.swaps.filter((swap) => swap.urgent)
   const upgrades = report.swaps.filter((swap) => !swap.urgent)
   const nothing =
-    urgent.length + upgrades.length + report.stranded.length + report.watch.length + handcuffs.length + weather.length === 0
+    urgent.length + upgrades.length + report.stranded.length + report.empty.length + report.watch.length + handcuffs.length + weather.length === 0
   const allLocked = report.scheduleKnown && report.progress.upcoming === 0 && report.starters.length > 0
 
   return (
@@ -224,6 +224,21 @@ function LineupCheck({ report, byes, handcuffs, weather, onOpenPlayer, onNavigat
       ) : (
         <div className="card">
           <ul className="list">
+            {report.empty.map(({ slot, replacement }, index) => (
+              <li key={`empty-${index}`}>
+                <AlertRow
+                  tone="red"
+                  icon="alert"
+                  title={`Nobody is in your ${slot} spot`}
+                  sub={
+                    replacement
+                      ? `Start ${replacement.name}${replacement.projected != null ? `, ${formatPoints(replacement.projected)} projected` : ''}`
+                      : `Nobody on your bench can play ${slot}. Check waivers.`
+                  }
+                  onClick={() => (replacement ? onNavigate('lineup', 'startsit') : onNavigate('waivers', null, slot))}
+                />
+              </li>
+            ))}
             {urgent.map(({ starter, replacement, reason }) => {
               // A bye can call for a free agent who projects clearly higher.
               const pickup = reason === 'bye' ? coverFor(byes, starter.playerId)?.pickup : null

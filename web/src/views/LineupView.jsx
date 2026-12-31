@@ -34,9 +34,10 @@ export default function LineupView({ league, report, byes, segment, onSegment, n
   const current = segments.some((option) => option.value === segment) ? segment : 'roster'
   // Starters out this week and next, the byes that call for a move now.
   const soon = (byes?.weeks || []).filter((week) => week.offset <= 1).reduce((sum, week) => sum + week.out.length, 0)
+  const changes = report.swaps.length + report.stranded.length + report.empty.length
   const options = segments.map((option) =>
-    option.value === 'startsit' && report.swaps.length + report.stranded.length > 0
-      ? { ...option, count: report.swaps.length + report.stranded.length }
+    option.value === 'startsit' && changes > 0
+      ? { ...option, count: changes }
       : option.value === 'byes' && soon > 0
         ? { ...option, count: soon }
         : option
@@ -74,7 +75,7 @@ function Roster({ report, now, onOpenPlayer }) {
                 <PlayerRow
                   player={player}
                   lead={<SlotPill label={slotLabel(player)} position={player.position} />}
-                  sub={[player.team, matchupText(player, now)].join(' · ')}
+                  sub={[player.team, matchupText(player, now, report.scheduleKnown)].filter(Boolean).join(' · ')}
                   note={player.injuryNote || defenseNote(player)}
                   noteAccent={!player.injuryNote && matchupGrade(player.opponentDefense) === 'soft'}
                   trail={<RowPoints player={player} now={now} />}
@@ -111,28 +112,58 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
     )
   }
 
-  const { swaps, stranded, watch, lockedCount } = report
-  const optimal = swaps.length === 0 && stranded.length === 0
+  const { swaps, stranded, empty, watch, lockedCount } = report
+  const changes = swaps.length + stranded.length + empty.length
+  const optimal = changes === 0
 
   return (
     <>
       <div className="card all-clear">
-        <span className="icon-disc" data-tone={optimal ? 'green' : stranded.length || swaps.some((s) => s.urgent) ? 'red' : 'green'}>
+        <span className="icon-disc" data-tone={optimal ? 'green' : stranded.length || empty.length || swaps.some((s) => s.urgent) ? 'red' : 'green'}>
           <Icon name={optimal ? 'check' : 'swap'} strokeWidth={2.4} />
         </span>
         <div>
           <strong>
-            {optimal ? 'Your lineup is optimal' : `${plural(swaps.length + stranded.length, 'change')} to make`}
+            {optimal ? 'Your lineup is optimal' : `${plural(changes, 'change')} to make`}
           </strong>
           <p>
             {optimal
               ? 'Every open slot starts your best available projected player.'
               : report.pointsAdded > 0
                 ? `Worth ${signed(report.pointsAdded)} projected points.`
-                : 'Some starters will not play this week.'}
+                : empty.length > 0
+                  ? 'Part of your lineup is empty.'
+                  : 'Some starters will not play this week.'}
           </p>
         </div>
       </div>
+
+      {empty.length > 0 && (
+        <Section title="Empty spots" id="startsit-empty">
+          {empty.map(({ slot, replacement }, index) => (
+            <div className="card swap" key={index}>
+              <div className="swap-head">
+                <span className="swap-tags">
+                  <SlotPill label={slot} position={slot} />
+                  <Pill tone="red" icon="alert">
+                    Empty
+                  </Pill>
+                </span>
+                {!replacement && (
+                  <button type="button" className="btn btn-quiet btn-sm press" onClick={() => onNavigate('waivers', null, slot)}>
+                    Waivers
+                  </button>
+                )}
+              </div>
+              {replacement && (
+                <div className="swap-pair">
+                  <SwapSide verb="Start" player={replacement} known={report.scheduleKnown} now={now} onOpenPlayer={onOpenPlayer} />
+                </div>
+              )}
+            </div>
+          ))}
+        </Section>
+      )}
 
       {swaps.length > 0 && (
         <Section
@@ -141,7 +172,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
           foot="Upgrades under 1 projected point are left out, since projections are not that precise."
         >
           {swaps.map((swap) => (
-            <SwapCard key={swap.starter.playerId} swap={swap} now={now} onOpenPlayer={onOpenPlayer} />
+            <SwapCard key={swap.starter.playerId} swap={swap} known={report.scheduleKnown} now={now} onOpenPlayer={onOpenPlayer} />
           ))}
         </Section>
       )}
@@ -189,7 +220,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
                   <PlayerRow
                     player={starter}
                     lead={<SlotPill label={slotOf(starter)} position={starter.position} />}
-                    sub={matchupText(starter, now)}
+                    sub={matchupText(starter, now, report.scheduleKnown)}
                     note={backup ? `Backup: ${backup.name}, ${formatPoints(backup.projected)} projected` : 'No healthy backup on the bench'}
                     trail={<Points value={starter.projected} />}
                     onSelect={onOpenPlayer}
@@ -212,7 +243,7 @@ function StartSit({ report, now, onOpenPlayer, onNavigate }) {
   )
 }
 
-function SwapCard({ swap, now, onOpenPlayer }) {
+function SwapCard({ swap, known, now, onOpenPlayer }) {
   const { starter, replacement, gain, urgent, reason } = swap
   return (
     <div className="card swap">
@@ -226,14 +257,14 @@ function SwapCard({ swap, now, onOpenPlayer }) {
         {gain > 0 && <span className="swap-gain">{signed(gain)}</span>}
       </div>
       <div className="swap-pair">
-        <SwapSide verb="Start" player={replacement} now={now} onOpenPlayer={onOpenPlayer} />
-        <SwapSide verb="Bench" player={starter} now={now} onOpenPlayer={onOpenPlayer} out />
+        <SwapSide verb="Start" player={replacement} known={known} now={now} onOpenPlayer={onOpenPlayer} />
+        <SwapSide verb="Bench" player={starter} known={known} now={now} onOpenPlayer={onOpenPlayer} out />
       </div>
     </div>
   )
 }
 
-function SwapSide({ verb, player, now, onOpenPlayer, out, sub, projected = player.projected }) {
+function SwapSide({ verb, player, known, now, onOpenPlayer, out, sub, projected = player.projected }) {
   return (
     <button
       type="button"
@@ -248,7 +279,7 @@ function SwapSide({ verb, player, now, onOpenPlayer, out, sub, projected = playe
           <span className="name">{player.name}</span>
           <InjuryPill status={player.injuryStatus} />
         </span>
-        <span className="row-sub">{sub ?? [player.position, player.team, matchupText(player, now)].join(' · ')}</span>
+        <span className="row-sub">{sub ?? [player.position, player.team, matchupText(player, now, known)].filter(Boolean).join(' · ')}</span>
       </span>
       <Points value={projected} caption={null} />
     </button>

@@ -1,13 +1,25 @@
+import { useLayoutEffect, useRef } from 'react'
+
 /**
  * One chip per league. The badge counts the changes you have not seen yet in
  * leagues you are not looking at, so something happening elsewhere is never out
  * of sight.
  */
 export default function LeagueSwitcher({ leagues, activeId, onChange, unseen }) {
+  // The app opens on the league you left it on, which can be past the edge.
+  const row = useRef(null)
+  useLayoutEffect(() => {
+    const chosen = row.current?.querySelector('[aria-checked="true"]')
+    if (!chosen) return
+    const box = row.current.getBoundingClientRect()
+    const chip = chosen.getBoundingClientRect()
+    if (chip.right > box.right) row.current.scrollLeft += chip.left - box.left - (box.width - chip.width) / 2
+  }, [])
+
   if (leagues.length < 2) return null
 
   return (
-    <div className="leagues" role="radiogroup" aria-label="Leagues">
+    <div className="leagues" role="radiogroup" aria-label="Leagues" ref={row}>
       {leagues.map((league) => {
         const on = league.id === activeId
         const count = on ? 0 : unseen?.get(league.id) || 0

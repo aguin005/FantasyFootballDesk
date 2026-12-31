@@ -24,6 +24,15 @@ export default async function run(browser) {
     assert.equal(await page.locator('body').innerText().then((body) => body.includes('Blood, Sweat')), false, 'nothing of the leagues shows')
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/pin-screen.png` })
 
+    // A key held down is one digit, not a whole wrong PIN. Held, delete clears them all.
+    for (let i = 0; i < 8; i++) await page.keyboard.down('1')
+    await page.keyboard.up('1')
+    await page.keyboard.press('2')
+    await page.locator('.pin-dots[aria-label="2 of 6 digits entered"]').waitFor()
+    for (let i = 0; i < 4; i++) await page.keyboard.down('Backspace')
+    await page.keyboard.up('Backspace')
+    await page.locator('.pin-dots[aria-label="0 of 6 digits entered"]').waitFor()
+
     // A wrong PIN: the dots shake and clear, and the count of tries shows.
     await tap(page, '111111')
     const message = page.locator('.pin-message')

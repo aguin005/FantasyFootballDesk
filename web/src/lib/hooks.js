@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** The current time, ticking once a minute so relative times and game states stay true. */
 export function useNow(interval = 60 * 1000) {
@@ -61,4 +61,11 @@ export function useOnline() {
     }
   }, [])
   return online
+}
+
+/** The latest value there was, so a sheet whose content is gone does not go blank while it closes. */
+export function useLast(value) {
+  const last = useRef(value)
+  if (value) last.current = value
+  return last.current
 }

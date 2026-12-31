@@ -54,6 +54,9 @@ export function usePullToRefresh(onRefresh, enabled = true) {
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)
       window.removeEventListener('touchcancel', onEnd)
+      // A sheet opened mid pull, by a drag on the schedule tab, takes over the
+      // finger, so nothing would ever put the indicator away.
+      setDistance(0)
     }
   }, [enabled])
 

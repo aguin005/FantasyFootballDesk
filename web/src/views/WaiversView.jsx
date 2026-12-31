@@ -2,9 +2,9 @@ import { useMemo } from 'react'
 import Portrait from '../components/Portrait.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Chips, PlayerRow, ScoreRing, EmptyState, LinkButton, Pill } from '../components/ui.jsx'
-import { POSITIONS, coversRoster, hasNoTeam, isReserve, sortBySlot, slotLabel } from '../lib/lineup.js'
+import { POSITIONS, coversRoster, hasNoTeam, isReserve, scheduleKnown, sortBySlot, slotLabel } from '../lib/lineup.js'
 import { formatPoints, kickoffLabel } from '../lib/format.js'
-import { rateDefenses, nextWeekLabel, defenseName, GRADE_LABEL, GRADE_TONE } from '../lib/streaming.js'
+import { rateDefenses, defenseName, GRADE_LABEL, GRADE_TONE } from '../lib/streaming.js'
 import { lastWeekRecord, resultLine, sumTally, tally, verdict } from '../lib/picks.js'
 
 const POSITION_NAMES = {
@@ -57,7 +57,7 @@ export default function WaiversView({ league, position, onPosition, onOpenPlayer
   const present = POSITIONS.filter((pos) => waivers.some((player) => player.position === pos))
   const report = league.pickReport
   const view = present.includes(position) || (position === RECORD && report) ? position : 'ALL'
-  const shared = { league, waivers, myIds, onOpenPlayer }
+  const shared = { league, waivers, myIds, known: scheduleKnown(league.roster), onOpenPlayer }
 
   return (
     <>
@@ -81,7 +81,7 @@ export default function WaiversView({ league, position, onPosition, onOpenPlayer
   )
 }
 
-function Overview({ league, waivers, myIds, defenses, onPosition, onOpenPlayer }) {
+function Overview({ league, waivers, myIds, known, defenses, onPosition, onOpenPlayer }) {
   // Openings that cover one of your own injured players come first.
   const openings = waivers
     .filter((player) => player.opportunity)
@@ -104,7 +104,7 @@ function Overview({ league, waivers, myIds, defenses, onPosition, onOpenPlayer }
             <ul className="list">
               {openings.map((player) => (
                 <li key={player.playerId}>
-                  <WaiverRow player={player} myIds={myIds} onOpenPlayer={onOpenPlayer} accent />
+                  <WaiverRow player={player} myIds={myIds} known={known} onOpenPlayer={onOpenPlayer} accent />
                 </li>
               ))}
             </ul>
@@ -127,7 +127,7 @@ function Overview({ league, waivers, myIds, defenses, onPosition, onOpenPlayer }
               <ul className="list">
                 {list.slice(0, 2).map((player) => (
                   <li key={player.playerId}>
-                    <WaiverRow player={player} myIds={myIds} onOpenPlayer={onOpenPlayer} />
+                    <WaiverRow player={player} myIds={myIds} known={known} onOpenPlayer={onOpenPlayer} />
                   </li>
                 ))}
               </ul>
@@ -164,7 +164,7 @@ function Overview({ league, waivers, myIds, defenses, onPosition, onOpenPlayer }
   )
 }
 
-function PositionList({ league, waivers, myIds, position, onOpenPlayer }) {
+function PositionList({ league, waivers, myIds, known, position, onOpenPlayer }) {
   const list = waivers.filter((player) => player.position === position)
   const mine = sortBySlot(league.roster.filter((player) => player.position === position && !isReserve(player)))
 
@@ -202,7 +202,7 @@ function PositionList({ league, waivers, myIds, position, onOpenPlayer }) {
           <ul className="list">
             {list.map((player, index) => (
               <li key={player.playerId}>
-                <WaiverRow player={player} rank={index + 1} myIds={myIds} onOpenPlayer={onOpenPlayer} />
+                <WaiverRow player={player} rank={index + 1} myIds={myIds} known={known} onOpenPlayer={onOpenPlayer} />
               </li>
             ))}
           </ul>
@@ -291,7 +291,7 @@ function DefenseBoard({ defenses, onOpenPlayer }) {
   )
 }
 
-function WaiverRow({ player, rank, myIds, onOpenPlayer, accent }) {
+function WaiverRow({ player, rank, myIds, known, onOpenPlayer, accent }) {
   return (
     <PlayerRow
       player={{ ...player, context: 'waiver' }}
@@ -301,7 +301,7 @@ function WaiverRow({ player, rank, myIds, onOpenPlayer, accent }) {
         player.position,
         // Everyone here is a free agent in your league, so FA would say nothing.
         hasNoTeam(player) ? 'No NFL team' : player.team,
-        player.game ? player.game.matchup : hasNoTeam(player) ? null : 'Bye',
+        player.game ? player.game.matchup : hasNoTeam(player) || !known ? null : 'Bye',
         player.percentOwned != null ? `${formatPoints(player.percentOwned)}% rostered` : null
       ]
         .filter(Boolean)
@@ -321,8 +321,8 @@ function DefenseRow({ rated, onOpenPlayer }) {
     <PlayerRow
       player={{ ...player, name: defenseName(player.name), context: player.starter === undefined ? 'waiver' : 'roster' }}
       badge={<Pill tone={GRADE_TONE[rated.grade]}>{GRADE_LABEL[rated.grade]}</Pill>}
-      sub={player.game ? `${player.game.matchup} · ${kickoffLabel(player.game)}` : 'Bye this week'}
-      note={[rated.reasons.slice(0, 2).join(' · '), nextWeekLabel(player)].filter(Boolean).join('. ')}
+      sub={player.game ? `${player.game.matchup} · ${kickoffLabel(player.game)}` : rated.grade === 'bye' ? 'Bye this week' : null}
+      note={[rated.reasons.slice(0, 2).join(' · '), rated.next].filter(Boolean).join('. ')}
       trail={<ScoreRing value={rated.score} />}
       onSelect={onOpenPlayer}
       chevron={false}

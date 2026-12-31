@@ -33,10 +33,13 @@ export default function TradeView({ league }) {
   }
 
   const partner = others.find((team) => String(team.teamId) === String(partnerId)) || others[0]
-  const givingValue = total(mine.roster, giving)
-  const gettingValue = total(partner.roster, getting)
+  // A pick who has left the roster since, in a refresh, no longer counts.
+  const give = mine.roster.filter((player) => giving.has(player.playerId))
+  const get = partner.roster.filter((player) => getting.has(player.playerId))
+  const givingValue = total(give)
+  const gettingValue = total(get)
   const net = gettingValue - givingValue
-  const anything = giving.size + getting.size > 0
+  const anything = give.length + get.length > 0
   const scale = Math.max(givingValue, gettingValue, 1)
 
   const reset = () => {
@@ -73,8 +76,8 @@ export default function TradeView({ league }) {
         value={side}
         onChange={setSide}
         options={[
-          { value: 'give', label: 'You give', count: giving.size || null },
-          { value: 'get', label: 'You get', count: getting.size || null }
+          { value: 'give', label: 'You give', count: give.length || null },
+          { value: 'get', label: 'You get', count: get.length || null }
         ]}
       />
 
@@ -177,8 +180,6 @@ function toggle(set, id) {
   return next
 }
 
-function total(players, selected) {
-  return players
-    .filter((player) => selected.has(player.playerId))
-    .reduce((sum, player) => sum + (player.seasonProjected ?? 0), 0)
+function total(players) {
+  return players.reduce((sum, player) => sum + (player.seasonProjected ?? 0), 0)
 }
