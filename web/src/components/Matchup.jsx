@@ -105,8 +105,14 @@ function Side({ side, started, behind, end }) {
   )
 }
 
+/** One decimal, or two for a win by so little that one would read 0.0. */
+function marginDigits(margin) {
+  const by = Math.abs(margin)
+  return by >= 0.005 && by < 0.05 ? 2 : 1
+}
+
 function verdict({ final, outcome, margin }) {
-  const by = formatPoints(Math.abs(margin))
+  const by = formatPoints(Math.abs(margin), marginDigits(margin))
   if (final) return outcome === 'even' ? 'Tied' : outcome === 'ahead' ? `Won by ${by}` : `Lost by ${by}`
   if (outcome === 'even') return 'Dead even on projection'
   return outcome === 'ahead' ? `Projected to win by ${by}` : `Projected to lose by ${by}`
@@ -129,7 +135,7 @@ export function MatchupSheet({ open, matchup: current, prep, live, now, onClose 
           <div className="h2h-head">
             <TeamTotal side={matchup.me} started={matchup.started} />
             <span className={`h2h-margin ${OUTCOME_TONE[matchup.outcome]}`}>
-              {signed(matchup.margin)}
+              {signed(matchup.margin, marginDigits(matchup.margin))}
               <small>{matchup.final ? 'final' : 'proj'}</small>
             </span>
             <TeamTotal side={matchup.them} started={matchup.started} end />

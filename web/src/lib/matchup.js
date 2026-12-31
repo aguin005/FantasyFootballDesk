@@ -5,8 +5,9 @@ import { SLOT_ORDER, gameState, scheduleKnown, slotOf, sortBySlot } from './line
 // for that.
 const GAME_MS = 190 * 60 * 1000
 
-// Closer than this and a projected margin means nothing.
+// Closer than this and a projected margin means nothing. A final one always does.
 const EVEN_MARGIN = 0.5
+const TIED_MARGIN = 0.005
 
 /**
  * Where a starter is likely to finish this week.
@@ -68,7 +69,7 @@ export function matchupReport(league, generatedAt, now = Date.now()) {
     final,
     started: me.started || them.started,
     live: me.live + them.live > 0,
-    outcome: Math.abs(margin) < EVEN_MARGIN ? 'even' : margin > 0 ? 'ahead' : 'behind',
+    outcome: Math.abs(margin) < (final ? TIED_MARGIN : EVEN_MARGIN) ? 'even' : margin > 0 ? 'ahead' : 'behind',
     pairs: pairUp(me.rows, them.rows)
   }
 }
@@ -89,7 +90,7 @@ export function lastResult(league) {
     score: last.score,
     opponentScore: last.opponentScore,
     opponent: opponent?.name || null,
-    outcome: Math.abs(margin) < 0.005 ? 'tied' : margin > 0 ? 'won' : 'lost'
+    outcome: Math.abs(margin) < TIED_MARGIN ? 'tied' : margin > 0 ? 'won' : 'lost'
   }
 }
 
@@ -103,12 +104,16 @@ function side(name, roster, score, asOf, now) {
     doneAtPull: known && ['played', 'bye'].includes(gameState(player, asOf))
   }))
   const actual = rows.reduce((sum, row) => sum + (row.player.points ?? 0), 0)
+  // Points in the total that no starter scored this week: the first week of a
+  // playoff round that lasts two, or a player added since the refresh.
+  const carried = Math.max(0, (score ?? 0) - actual)
 
   return {
     name,
     rows,
     score: score ?? actual,
-    projection: rows.reduce((sum, row) => sum + row.expected, 0),
+    carried,
+    projection: carried + rows.reduce((sum, row) => sum + row.expected, 0),
     left: rows.filter((row) => row.state === 'upcoming' || row.state === 'live').length,
     live: rows.filter((row) => row.state === 'live').length,
     started: rows.some((row) => row.state === 'live' || row.state === 'played') || (score ?? 0) > 0,

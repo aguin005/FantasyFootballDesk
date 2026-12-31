@@ -89,11 +89,11 @@ function total(rows) {
   return { mean, variance }
 }
 
-/** Your chance to win with these two lineups. */
-export function winChance(mine, theirs) {
+/** Your chance to win with these two lineups, and with lead points already in hand. */
+export function winChance(mine, theirs, lead = 0) {
   const me = total(mine)
   const them = total(theirs)
-  return chanceAbove(me.mean - them.mean, me.variance + them.variance)
+  return chanceAbove(lead + me.mean - them.mean, me.variance + them.variance)
 }
 
 function replaceRow(rows, outId, player) {
@@ -168,7 +168,8 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
 
   const likely = likelyLineup(matchup.them.rows, opponent.roster, now)
   const theirs = likely.rows
-  const chance = winChance(matchup.me.rows, theirs)
+  const lead = matchup.me.carried - matchup.them.carried
+  const chance = winChance(matchup.me.rows, theirs, lead)
 
   const items = []
   let mine = matchup.me.rows
@@ -176,7 +177,7 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
   const used = new Set()
   const apply = (item, outId, player) => {
     mine = replaceRow(mine, outId, player)
-    const next = winChance(mine, theirs)
+    const next = winChance(mine, theirs, lead)
     item.gain = next - current
     current = next
     used.add(player.playerId)
@@ -199,7 +200,7 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
     items.push(item)
     if (!replacement) continue
     mine = [...mine, freshRow(replacement, slot)]
-    const next = winChance(mine, theirs)
+    const next = winChance(mine, theirs, lead)
     item.gain = next - current
     current = next
     used.add(replacement.playerId)
@@ -261,8 +262,8 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
     theirSwaps: likely.swaps,
     // Both as each side will most likely play it: yours after the to-do list,
     // theirs after their likely swaps.
-    myProjection: total(mine).mean,
-    theirProjection: total(theirs).mean,
+    myProjection: matchup.me.carried + total(mine).mean,
+    theirProjection: matchup.them.carried + total(theirs).mean,
     edges: edges(mine, theirs),
     recent: recentForm(league, opponent),
     series: seasonSeries(league, opponent)
