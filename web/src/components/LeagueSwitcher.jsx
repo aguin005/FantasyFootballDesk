@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { glide } from './ui.jsx'
 
 /**
  * One chip per league. The badge counts the changes you have not seen yet in
@@ -15,6 +16,16 @@ export default function LeagueSwitcher({ leagues, activeId, onChange, unseen }) 
     const chip = chosen.getBoundingClientRect()
     if (chip.right > box.right) row.current.scrollLeft += chip.left - box.left - (box.width - chip.width) / 2
   }, [])
+
+  // One you pick comes in whole, with the next league showing beside it.
+  const picked = useRef(activeId)
+  useEffect(() => {
+    if (picked.current === activeId) return
+    picked.current = activeId
+    const box = row.current?.getBoundingClientRect()
+    const chip = row.current?.querySelector('[aria-checked="true"]').getBoundingClientRect()
+    if (chip) glide(row.current, chip.left - box.left - (box.width - chip.width) / 2)
+  }, [activeId])
 
   if (leagues.length < 2) return null
 

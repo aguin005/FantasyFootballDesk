@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import NavBar from './components/NavBar.jsx'
 import TabBar from './components/TabBar.jsx'
 import LeagueSwitcher from './components/LeagueSwitcher.jsx'
@@ -19,6 +19,7 @@ import { useDashboard } from './lib/useDashboard.js'
 import { usePullToRefresh } from './lib/usePullToRefresh.js'
 import { useNow, useOnline, useScrolled, useVisible } from './lib/hooks.js'
 import { useSetting } from './lib/storage.js'
+import { useBackCloses } from './lib/backButton.js'
 import { useSeenChanges } from './lib/seen.js'
 import { allKickedOff, gamesOn, useLive, withLive } from './lib/live.js'
 import { lineupReport, onGameClock, openSlots, resolvePlayer } from './lib/lineup.js'
@@ -45,6 +46,8 @@ const STOPPED_AFTER_MS = 24 * 60 * 60 * 1000
 // hour without one means that loop stopped and is waiting on the schedule.
 const GAME_DAY_LATE_MS = 30 * 60 * 1000
 const TOAST_MS = 2600
+// How long the toast and the pull's spinner take to leave. Matches styles.css.
+const LEAVE_MS = 260
 // Scores read straight from Sleeper count as live while the last answer is this fresh.
 const LIVE_FRESH_MS = 3 * 60 * 1000
 
@@ -57,6 +60,7 @@ export default function App() {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [matchupOpen, setMatchupOpen] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [schedulePull, setSchedulePull] = useState(null)
   const [standingsOpen, setStandingsOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [pulling, setPulling] = useState(false)
@@ -133,6 +137,16 @@ export default function App() {
   const closeMatchup = useCallback(() => setMatchupOpen(false), [])
   const closeSchedule = useCallback(() => setScheduleOpen(false), [])
   const closeStandings = useCallback(() => setStandingsOpen(false), [])
+  const pullSchedule = useCallback((pull) => {
+    if (pull) setScheduleOpen(true)
+    setSchedulePull(pull)
+  }, [])
+  useBackCloses(sheetOpen, () => {
+    closePlayer()
+    closeMatchup()
+    closeSchedule()
+    closeStandings()
+  })
 
   // A new week can take away the matchup or the standings while their sheet is open.
   const hasMatchup = Boolean(matchup)
@@ -144,7 +158,9 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return undefined
-    const timer = setTimeout(() => setToast(null), TOAST_MS)
+    const timer = toast.leaving
+      ? setTimeout(() => setToast(null), LEAVE_MS)
+      : setTimeout(() => setToast({ ...toast, leaving: true }), TOAST_MS)
     return () => clearTimeout(timer)
   }, [toast])
 
@@ -310,10 +326,13 @@ export default function App() {
       />
       <MatchupSheet open={matchupOpen} matchup={matchup} prep={prep} live={Boolean(league.liveAt)} now={now} onClose={closeMatchup} />
       <StandingsSheet open={standingsOpen} picture={league.playoffs} week={data.week} onClose={closeStandings} />
-      {data.schedule?.games?.length > 0 && <ScheduleTab onOpen={() => setScheduleOpen(true)} inert={sheetOpen} />}
+      {data.schedule?.games?.length > 0 && (
+        <ScheduleTab onOpen={() => setScheduleOpen(true)} onPull={pullSchedule} inert={sheetOpen && !schedulePull} />
+      )}
       <SchedulePanel
         open={scheduleOpen}
         onClose={closeSchedule}
+        pull={schedulePull}
         schedule={data.schedule}
         later={data.laterSchedules}
         league={league}
@@ -321,7 +340,7 @@ export default function App() {
       />
 
       {toast && (
-        <div key={toast.id} className="toast glass" role="status">
+        <div key={toast.id} className={toast.leaving ? 'toast glass is-leaving' : 'toast glass'} data-icon={toast.icon} role="status">
           <Icon name={toast.icon} strokeWidth={2.2} />
           {toast.text}
         </div>
@@ -337,14 +356,33 @@ export default function App() {
  */
 function PullToRefresh({ onRefresh, enabled, pulling = false, indicator = true }) {
   const pull = usePullToRefresh(onRefresh, enabled)
-  if (!indicator || (pull.distance === 0 && !pulling)) return null
+  const busy = pull.distance > 0 || pulling
+  // It leaves from where it was: back up after a pull let go too soon, or shrinking
+  // away in its place once the answer is in.
+  const last = useRef('')
+  if (busy) last.current = pulling ? 'is-done' : 'is-back'
+  const [here, setHere] = useState(false)
+  if (busy && !here) setHere(true)
+  useEffect(() => {
+    if (busy || !here) return undefined
+    const timer = setTimeout(() => setHere(false), LEAVE_MS)
+    return () => clearTimeout(timer)
+  }, [busy, here])
+
+  if (!indicator || (!busy && !here)) return null
   return (
     <div
-      className={pulling ? 'ptr glass is-spinning' : 'ptr glass'}
-      style={{
-        transform: `translateY(${pulling ? 44 : pull.distance - 20}px)`,
-        opacity: pulling ? 1 : pull.progress
-      }}
+      className={pulling ? 'ptr glass is-spinning' : busy ? 'ptr glass' : `ptr glass ${last.current}`}
+      style={
+        busy
+          ? {
+              transform: `translateY(${pulling ? 44 : pull.distance - 20}px)`,
+              opacity: pulling ? 1 : pull.progress,
+              // One whole turn by the time it lets go, where the spinning takes over.
+              ...(pulling ? {} : { '--turn': `${pull.progress * 360}deg` })
+            }
+          : undefined
+      }
       aria-hidden="true"
     >
       <Icon name="refresh" strokeWidth={2.2} />

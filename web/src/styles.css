@@ -323,6 +323,63 @@ img {
   transition: transform 0.12s var(--ease), background-color 0.2s;
 }
 
+/* Lists and plain text answer a finger at once too, by lighting up or stepping back. */
+:is(.row, .story-link, .picker, .seg-item, .chart-table summary) {
+  transition: background-color 0.3s, opacity 0.3s, transform 0.5s var(--spring);
+}
+
+:is(button.row, .story-link, .picker):active {
+  background-color: var(--fill-pressed);
+  transition-duration: 0s;
+}
+
+:is(.seg-item, .chart-table summary):active {
+  opacity: 0.55;
+  transition-duration: 0s;
+}
+
+/* A number rolling over to a new value (Roll.jsx). Each digit that changed slides in
+   behind a window of its own, with the old one just ahead of it. */
+.roll-window {
+  display: inline-block;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+}
+
+.roll-digit {
+  position: relative;
+  display: inline-block;
+  animation: roll 0.55s var(--ease) backwards;
+}
+
+.roll-digit::before {
+  content: attr(data-old);
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+}
+
+.is-down > .roll-window > .roll-digit::before {
+  bottom: auto;
+  top: 100%;
+}
+
+@keyframes roll {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.is-down > .roll-window > .roll-digit {
+  animation-name: roll-down;
+}
+
+@keyframes roll-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 /* App frame */
 
 .app {
@@ -744,6 +801,17 @@ img {
   white-space: nowrap;
 }
 
+/* As tall as a fingertip, without taking up the room. */
+.link-btn {
+  position: relative;
+}
+
+.link-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
 .link-btn svg {
   width: 14px;
   height: 14px;
@@ -788,12 +856,12 @@ img {
   background: none;
   text-align: left;
   color: inherit;
-  transition: background-color 0.18s;
 }
 
-button.row:active,
-a.row:active {
-  background: var(--fill-pressed);
+/* Inside the card, which would cut off a ring around it. */
+.row:focus-visible {
+  outline-offset: -4px;
+  border-radius: 20px;
 }
 
 @media (hover: hover) {
@@ -1311,6 +1379,15 @@ a.row:active {
   transform: translateX(-50%);
   border-radius: 26px;
   padding: 12px 14px 12px 18px;
+  animation: dock-in 0.6s var(--spring-soft) backwards;
+}
+
+/* Out from behind the tab bar it sits on. */
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 60px);
+  }
 }
 
 /* Pull to refresh */
@@ -1333,10 +1410,28 @@ a.row:active {
 .ptr svg {
   width: 20px;
   height: 20px;
+  rotate: var(--turn, 0deg);
+}
+
+.ptr.is-spinning {
+  transition: transform 0.5s var(--spring);
 }
 
 .ptr.is-spinning svg {
   animation: spin 0.9s linear infinite;
+}
+
+.ptr:is(.is-back, .is-done) {
+  opacity: 0;
+  transition: transform 0.25s var(--ease), opacity 0.2s;
+}
+
+.ptr.is-back {
+  transform: translateY(-20px);
+}
+
+.ptr.is-done {
+  transform: translateY(44px) scale(0.6);
 }
 
 /* Toast */
@@ -1362,6 +1457,17 @@ a.row:active {
   width: 18px;
   height: 18px;
   color: var(--orange);
+}
+
+.toast[data-icon='checkCircle'] svg {
+  color: var(--green);
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transform: translate(-50%, -36px) scale(0.85);
+  animation: none;
+  transition: transform 0.25s var(--ease), opacity 0.2s;
 }
 
 @keyframes toast-in {
@@ -1435,16 +1541,34 @@ a.row:active {
   transition: transform 0.5s var(--ease);
 }
 
-/* Opening and letting go of a drag spring into place. Closing keeps the plain
-   ease above, since a sheet on its way out has nothing to settle into. */
+/* Opening springs into place. Closing keeps the plain ease above, since a sheet on
+   its way out has nothing to settle into. A sheet let go of after a drag gets a
+   transition of its own, which sets off at the finger's speed (lib/drag.js). */
 .sheet-layer.is-open .sheet {
   transform: translateY(var(--drag, 0px));
   transition: transform 0.6s var(--spring-soft);
 }
 
-.sheet.is-dragging,
-.sheet-layer.is-open .sheet.is-dragging {
-  transition: none;
+/* Safari slides the page away itself on a swipe back, so the sheet is gone at once. */
+.is-swiped-back :is(.sheet, .sheet-backdrop) {
+  transition: none !important;
+}
+
+/* What scrolls up fades out under the grabber, and the button stays readable on it. */
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 52px;
+  background: linear-gradient(to bottom, var(--glass-bar) 34%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+  pointer-events: none;
+}
+
+.sheet.is-scrolled:not(.is-side)::before {
+  opacity: 1;
 }
 
 .sheet-grip {
@@ -1455,6 +1579,11 @@ a.row:active {
   padding: 8px 0 4px;
   touch-action: none;
   cursor: grab;
+  z-index: 2;
+}
+
+.sheet-grip:active {
+  cursor: grabbing;
 }
 
 .sheet-grip::before {
@@ -1474,6 +1603,11 @@ a.row:active {
   height: 34px;
   background: var(--fill);
   box-shadow: none;
+  transition: transform 0.5s var(--spring), background-color 0.25s;
+}
+
+.sheet.is-scrolled .sheet-close {
+  background: #312e3c;
 }
 
 .sheet-close svg {
@@ -1539,11 +1673,6 @@ a.row:active {
   transition: transform 0.6s var(--spring-soft);
 }
 
-.sheet.is-side.is-dragging,
-.sheet-layer.is-open .sheet.is-side.is-dragging {
-  transition: none;
-}
-
 .sheet.is-side .sheet-grip {
   position: absolute;
   top: 0;
@@ -1583,6 +1712,11 @@ a.row:active {
   transform: translateY(-50%);
   touch-action: pan-y;
   cursor: pointer;
+}
+
+/* The press squish on top of the centering, which it would otherwise replace. */
+.schedule-tab:active {
+  transform: translateY(-50%) scale(0.94);
 }
 
 .schedule-tab svg {
@@ -2094,6 +2228,10 @@ a.row:active {
   margin: 0;
 }
 
+.chart-section + .card {
+  margin-top: 18px;
+}
+
 .chart-head {
   display: flex;
   align-items: baseline;
@@ -2175,6 +2313,7 @@ a.row:active {
   inset: 0;
   z-index: 1;
   display: flex;
+  touch-action: pan-y;
 }
 
 .chart-col {
@@ -2205,10 +2344,8 @@ a.row:active {
   background: var(--tint-ink);
 }
 
-@media (hover: hover) {
-  .chart-cols:hover .chart-col:not(:hover) .chart-bar {
-    opacity: 0.55;
-  }
+.chart-cols.is-picked .chart-col:not(.is-active) .chart-bar {
+  opacity: 0.55;
 }
 
 .chart-value {

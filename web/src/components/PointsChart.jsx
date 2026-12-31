@@ -29,6 +29,19 @@ export default function PointsChart({ log, scoringLabel }) {
   const top = niceMax(Math.max(...played, 1))
 
   const [active, setActive] = useState(games[games.length - 1].week)
+  // Once you pick a week the others step back, so it is clear whose points these are.
+  const [picked, setPicked] = useState(false)
+  const pick = (week) => {
+    setActive(week)
+    setPicked(true)
+  }
+  // A finger slides along the weeks without being lifted.
+  const slide = (event) => {
+    if (event.pointerType === 'mouse') return
+    const box = event.currentTarget.getBoundingClientRect()
+    const index = Math.floor(((event.clientX - box.left) / box.width) * slots.length)
+    pick(slots[Math.min(slots.length - 1, Math.max(0, index))].week)
+  }
   const shown = slots[active - 1]
 
   return (
@@ -63,7 +76,7 @@ export default function PointsChart({ log, scoringLabel }) {
           <span>Avg {formatPoints(average)}</span>
         </span>
 
-        <div className="chart-cols" role="group" aria-label="Weeks">
+        <div className={picked ? 'chart-cols is-picked' : 'chart-cols'} role="group" aria-label="Weeks" onPointerMove={slide}>
           {slots.map((slot) => {
             const height = slot.points == null ? 0 : Math.max(0, slot.points / top) * 100
             const label =
@@ -77,9 +90,9 @@ export default function PointsChart({ log, scoringLabel }) {
                 className={slot.week === active ? 'chart-col is-active' : 'chart-col'}
                 aria-label={label}
                 aria-pressed={slot.week === active}
-                onPointerEnter={() => setActive(slot.week)}
-                onFocus={() => setActive(slot.week)}
-                onClick={() => setActive(slot.week)}
+                onPointerEnter={() => pick(slot.week)}
+                onFocus={() => pick(slot.week)}
+                onClick={() => pick(slot.week)}
               >
                 {slot.points != null && <span className="chart-bar" style={{ height: `${height}%` }} />}
                 {slot.week === best.week && (

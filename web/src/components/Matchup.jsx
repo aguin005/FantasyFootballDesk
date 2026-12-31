@@ -1,5 +1,6 @@
 import Sheet from './Sheet.jsx'
 import Icon from './Icon.jsx'
+import Roll from './Roll.jsx'
 import { Pill, Section, SlotPill } from './ui.jsx'
 import { clockTime, formatPoints, kickoffLabel, plural, signed } from '../lib/format.js'
 import { hasNoTeam } from '../lib/lineup.js'
@@ -81,7 +82,9 @@ function PrepLine({ prep }) {
   return (
     <span className="matchup-prep">
       <span className="matchup-chance">
-        <strong>{chanceLabel(prep.todo ? prep.planned : prep.chance)}</strong>
+        <strong>
+          <Roll>{chanceLabel(prep.todo ? prep.planned : prep.chance)}</Roll>
+        </strong>
         {prep.todo ? ' to win after your to-do list' : ' to win'}
       </span>
       <span className={prep.todo ? 'matchup-todo' : 'matchup-todo is-done'}>
@@ -96,7 +99,9 @@ function Side({ side, started, behind, end }) {
   return (
     <span className={className}>
       <span className="matchup-name">{side.name}</span>
-      <span className="matchup-score">{formatPoints(started ? side.score : side.projection)}</span>
+      <span className="matchup-score">
+        <Roll>{formatPoints(started ? side.score : side.projection)}</Roll>
+      </span>
       <span className="matchup-sub">
         {started ? `Proj ${formatPoints(side.projection)}` : 'Projected'}
         {side.left > 0 ? ` · ${side.left} to play` : ''}
@@ -177,7 +182,9 @@ function TeamTotal({ side, started, end }) {
   return (
     <div className={end ? 'h2h-team is-end' : 'h2h-team'}>
       <span className="matchup-name">{side.name}</span>
-      <span className="h2h-total">{formatPoints(started ? side.score : side.projection)}</span>
+      <span className="h2h-total">
+        <Roll>{formatPoints(started ? side.score : side.projection)}</Roll>
+      </span>
       <span className="matchup-sub">{started ? `Proj ${formatPoints(side.projection)}` : 'Projected'}</span>
     </div>
   )
@@ -194,7 +201,9 @@ function Starter({ row, now, end }) {
         {[player.team, status(player, state, now)].filter(Boolean).join(' · ')}
       </span>
       <span className="h2h-points">
-        <span className="h2h-score">{started ? formatPoints(player.points ?? 0) : '-'}</span>
+        <span className="h2h-score">
+          <Roll>{started ? formatPoints(player.points ?? 0) : '-'}</Roll>
+        </span>
         <span className="h2h-proj">proj {formatPoints(expected)}</span>
       </span>
     </span>
@@ -238,7 +247,9 @@ function WinChance({ prep }) {
   return (
     <div className="card prep-chance">
       <div className="prep-chance-top">
-        <span className="prep-chance-value">{chanceLabel(shown)}</span>
+        <span className="prep-chance-value">
+          <Roll>{chanceLabel(shown)}</Roll>
+        </span>
         <span className="prep-chance-label">{prep.todo && moved ? 'to win after your to-do list' : 'to win'}</span>
       </div>
       <div
