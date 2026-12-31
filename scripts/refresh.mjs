@@ -246,7 +246,8 @@ async function main() {
     if (locked.length) console.log(`Locked the week ${week} waiver picks for ${locked.join(', ')}`)
     await recordFinishedWeeks(history, leagues, {
       season,
-      lastFinished: rolled ? scoringWeek : scoringWeek - 1,
+      // Not the same as rolled: the last week ends without a next one to move on to.
+      lastFinished: weekFinished(scoringSchedule) ? scoringWeek : scoringWeek - 1,
       players,
       crosswalk
     })
