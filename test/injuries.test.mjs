@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { diffRuns } from '../scripts/lib/history.mjs'
 import { applyGameDayInjuries, fetchInjuries } from '../scripts/lib/news.mjs'
 import { runRefresh } from './helpers/pipeline.mjs'
 
@@ -34,6 +35,16 @@ test('near kickoff the worse designation wins, and otherwise Sleeper keeps its o
   assert.equal(tagged('Out', null, 1), 'Out', 'active on ESPN')
   assert.equal(tagged('Out', undefined, 1), 'Out', 'not in the feed, or the feed is down')
   assert.equal(tagged(null, 'OUT', 1), null, 'no tag of its own is filled in later, marked as the feed\'s')
+})
+
+test('a tag that rules a player out is never news of getting healthier', () => {
+  const run = (injuryStatus) => ({ leagues: [{ id: 'a', name: 'League', roster: [{ playerId: '1', name: 'Player', injuryStatus }] }] })
+  const change = (from, to) => diffRuns(run(from), run(to)).map((entry) => [entry.kind, entry.severity])
+  for (const out of ['OUT', 'IR', 'SUSPENDED', 'PUP', 'NFI', 'COV']) {
+    assert.deepEqual(change('QUESTIONABLE', out), [['downgrade', 4]], out)
+    assert.deepEqual(change(out, 'QUESTIONABLE'), [['upgrade', 1]], out)
+  }
+  assert.deepEqual(change('OUT', 'COV'), [], 'still not playing')
 })
 
 test('a player ruled out after the daily file was made shows as out on your roster and in every row of the league', () => {

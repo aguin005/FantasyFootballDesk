@@ -99,3 +99,16 @@ test('waiver columns that hang are waited for together, not one after another', 
   assert.equal(status, 0, log)
   assert.match(log, /Waiting for 6\n/)
 })
+
+test('What changed survives one failed try at the published copy', () => {
+  const change = { key: 'x', leagueId: 'espn:123', name: 'Josh Allen', severity: 2, starter: true, detectedAt: '2026-11-03T10:00:00.000Z' }
+  const { data, log } = runRefresh({
+    env: { GITHUB_REPOSITORY: 'someone/desk' },
+    patch: answer(`
+      if (url.startsWith('https://someone.github.io/desk/data/')) {
+        globalThis.tries = (globalThis.tries || 0) + 1
+        return globalThis.tries === 1 ? new Response('', { status: 503 }) : json({ leagues: [], changes: [${JSON.stringify(change)}] })
+      }`)
+  })
+  assert.deepEqual(data.changes, [{ ...change, isNew: false }], log)
+})

@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { DATA_FILE } from '../../web/src/lib/dataFile.js'
-import { timedFetch } from './http.mjs'
+import { getJSON } from './http.mjs'
 
 const LOCAL = path.resolve('web/public/data', DATA_FILE)
 const CARRY_FORWARD_MS = 24 * 60 * 60 * 1000
 
-const SEVERITY = { OUT: 4, IR: 4, SUSPENDED: 4, DOUBTFUL: 3, QUESTIONABLE: 2, PUP: 4 }
+const SEVERITY = { OUT: 4, IR: 4, SUSPENDED: 4, PUP: 4, NFI: 4, COV: 4, DOUBTFUL: 3, QUESTIONABLE: 2 }
 const rank = (status) => (status ? SEVERITY[status] ?? 1 : 0)
 
 /**
@@ -30,12 +30,13 @@ export async function loadPrevious(siteUrl) {
   const url = siteUrl || deployedUrl()
   if (!url) return null
 
+  // Tried again when it fails, since a run without it starts What changed over.
   try {
-    const response = await timedFetch(`${url}data/${DATA_FILE}?t=${Date.now()}`)
-    if (!response.ok) return null
+    const previous = await getJSON(`${url}data/${DATA_FILE}?t=${Date.now()}`, { label: 'The published copy' })
     console.log(`Comparing against the copy already published at ${url}`)
-    return await response.json()
-  } catch {
+    return previous
+  } catch (error) {
+    console.warn(`No previous run to compare with: ${error.message}`)
     return null
   }
 }
