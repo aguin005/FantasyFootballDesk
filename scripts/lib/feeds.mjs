@@ -271,20 +271,29 @@ export function foldEspnNews(leagues, newsByPlayer) {
   return items
 }
 
-/** Combines ESPN's id matched stories with the RSS matches, newest first. */
+/**
+ * Combines ESPN's id matched stories with the RSS matches, newest first. A story
+ * that comes up again, from another feed or tied to another of your players, is
+ * listed once with every player it is about.
+ */
 export function mergeNews(groups) {
-  const seen = new Set()
-  const merged = []
+  const byHeadline = new Map()
 
   for (const item of groups.flat()) {
     if (!item.headline) continue
     const key = normalizeName(item.headline).slice(0, 90)
-    if (seen.has(key)) continue
-    seen.add(key)
-    merged.push(item)
+    const kept = byHeadline.get(key)
+    if (!kept) {
+      byHeadline.set(key, { ...item, players: [...(item.players || [])] })
+      continue
+    }
+    for (const player of item.players || []) {
+      const known = kept.players.some((entry) => entry.leagueId === player.leagueId && entry.playerId === player.playerId)
+      if (!known) kept.players.push(player)
+    }
   }
 
-  return merged
+  return [...byHeadline.values()]
     .sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0))
     .slice(0, MAX_ITEMS)
 }

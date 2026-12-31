@@ -109,6 +109,10 @@ test('feed stories match rostered players, and waiver columns are read', () => {
   assert.ok(headlines.includes("Bijan Robinson's workload keeps growing"), 'a possessive still matches')
   assert.ok(headlines.includes('Allen sharp in practice'))
   assert.ok(!headlines.some((headline) => headline.includes('Mahomes')))
+  for (const headline of ["Bijan Robinson's workload keeps growing", 'Allen sharp in practice']) {
+    const players = data.news.find((story) => story.headline === headline).players
+    assert.deepEqual(players.map((p) => p.leagueId), ['sleeper:L1', 'espn:123'], `${headline}: shown in both leagues`)
+  }
   for (const entry of data.leagues) {
     assert.deepEqual(entry.consensus.map((row) => row.name).sort(), ['Jake Ferguson', 'Jalen Coker'], 'named, and not after the word drop')
   }
