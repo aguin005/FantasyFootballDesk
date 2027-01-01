@@ -89,7 +89,10 @@ export default async function run(browser) {
   await touch('touchEnd')
   await closed()
 
-  // Touched on its way in, it stops there, and goes on when the finger lifts.
+  // Touched on its way in, it stops there, and goes on when the finger lifts. Slowed
+  // down, so a busy machine still gets there before the sheet has arrived.
+  await client.send('Animation.enable')
+  await client.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
   await page.locator('.matchup').tap()
   await page.waitForFunction(() => {
     const node = document.querySelector('.sheet-layer.is-open .sheet')
@@ -98,7 +101,9 @@ export default async function run(browser) {
   await touch('touchStart', 190, 620)
   const caught = await drawn('y')
   await page.waitForTimeout(200)
+  assert.ok(caught > 0, 'the sheet was still on its way')
   assert.equal(await drawn('y'), caught, 'it holds still under the finger')
+  await client.send('Animation.setPlaybackRate', { playbackRate: 1 })
   await touch('touchEnd')
   await settled()
   assert.equal(await drawn('y'), 0)
