@@ -495,6 +495,47 @@
             "reason": "Projected 11.9 points, 4.2 above your worst WR at 7.7",
             "lockedAt": "2026-12-25T01:13:19.979Z"
           }
+        ],
+        "17": [
+          {
+            "playerId": "BUF",
+            "statsId": "BUF",
+            "espnId": null,
+            "sleeperId": "BUF",
+            "name": "Buffalo Bills",
+            "position": "DEF",
+            "team": "BUF",
+            "score": 95,
+            "projected": 9.4,
+            "reason": "Projected 9.4 points, 1.6 above your worst DEF at 7.8",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
+          },
+          {
+            "playerId": "11655",
+            "statsId": "11655",
+            "espnId": "4360516",
+            "sleeperId": "11655",
+            "name": "Tyrone Tracy Jr.",
+            "position": "RB",
+            "team": "NYG",
+            "score": 88,
+            "projected": 10.8,
+            "reason": "Projected 10.8 points, 1.6 above your worst RB at 9.2",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
+          },
+          {
+            "playerId": "4144",
+            "statsId": "4144",
+            "espnId": "3054212",
+            "sleeperId": "4144",
+            "name": "Jonnu Smith",
+            "position": "TE",
+            "team": "GB",
+            "score": 87,
+            "projected": 7.1,
+            "reason": "Next up at TE for GB with Tucker Kraft on IR",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
+          }
         ]
       },
       "weeks": {
@@ -2029,6 +2070,47 @@
             "projected": 6.8,
             "reason": "Next up at TE for GB with Tucker Kraft on IR",
             "lockedAt": "2026-12-25T01:13:19.979Z"
+          }
+        ],
+        "17": [
+          {
+            "playerId": "-16013",
+            "statsId": "LV",
+            "espnId": "-16013",
+            "sleeperId": null,
+            "name": "Raiders D/ST",
+            "position": "DEF",
+            "team": "LV",
+            "score": 93,
+            "projected": 7,
+            "reason": "Projected 7 points, 2.1 above your worst DEF at 4.9",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
+          },
+          {
+            "playerId": "3054212",
+            "statsId": "4144",
+            "espnId": "3054212",
+            "sleeperId": "4144",
+            "name": "Jonnu Smith",
+            "position": "TE",
+            "team": "GB",
+            "score": 90,
+            "projected": 7.1,
+            "reason": "Next up at TE for GB with Tucker Kraft on IR",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
+          },
+          {
+            "playerId": "4569682",
+            "statsId": "11579",
+            "espnId": "4569682",
+            "sleeperId": "11579",
+            "name": "Audric Estime",
+            "position": "RB",
+            "team": "NO",
+            "score": 88,
+            "projected": 10.5,
+            "reason": "Projected 10.5 points, 5.3 above your worst RB at 5.2",
+            "lockedAt": "2027-01-01T01:10:59.841Z"
           }
         ]
       },
