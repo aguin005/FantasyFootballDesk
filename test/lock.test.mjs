@@ -22,7 +22,7 @@ test('each site gets its own salt, the same on every run', async () => {
 
 test('sealed with a PIN, opened only with that PIN', async () => {
   const salt = await siteSalt('owner/repo')
-  const value = { generatedAt: '2026-12-09T00:00:00Z', leagues: [{ name: 'Blood, Sweat, and Beers', roster: [{ name: 'Josh Allen' }] }] }
+  const value = { generatedAt: '2026-12-09T00:00:00Z', leagues: [{ name: 'Fourth, Long, and Hopeful', roster: [{ name: 'Josh Allen' }] }] }
   const sealed = await seal(value, '482913', { salt, iterations: 1000 })
   assert.equal(isSealed(sealed), true)
   assert.equal(isSealed(value), false)

@@ -21,7 +21,7 @@ export default async function run(browser) {
     const { context, page } = await open(browser, data, { errors, stamp, ready: '.pin' })
     assert.equal(await text(page.locator('.pin-title')), 'ENTER YOUR PIN')
     assert.equal(await page.locator('.large-title').count(), 0)
-    assert.equal(await page.locator('body').innerText().then((body) => body.includes('Blood, Sweat')), false, 'nothing of the leagues shows')
+    assert.equal(await page.locator('body').innerText().then((body) => body.includes('Fourth, Long')), false, 'nothing of the leagues shows')
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/pin-screen.png` })
 
     // A key held down is one digit, not a whole wrong PIN. Held, delete clears them all.
@@ -65,7 +65,7 @@ export default async function run(browser) {
     await tap(page, PIN)
     await page.locator('.large-title').waitFor()
     assert.equal(await text(page.locator('.large-title')), 'TODAY')
-    assert.match(await page.locator('.deck-card.is-front').innerText(), /Blood, Sweat, and Beers/)
+    assert.match(await page.locator('.deck-card.is-front').innerText(), /Fourth, Long, and Hopeful/)
     const stored = await page.evaluate(() => ({ key: localStorage.getItem('league-desk:key'), guard: localStorage.getItem('league-desk:pin-guard') }))
     assert.ok(stored.key, 'the key is kept on this device')
     assert.equal(stored.guard, null, 'the right PIN clears the count')

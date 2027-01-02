@@ -20,8 +20,8 @@ test('the refresh completes and writes both files', () => {
 
 test('both platforms load into the same shape', () => {
   assert.deepEqual(data.leagues.map((entry) => [entry.id, entry.name, entry.platform]), [
-    ['sleeper:L1', 'Blood, Sweat, and Beers', 'sleeper'],
-    ['espn:123', 'Los Hermanos Klub', 'espn']
+    ['sleeper:L1', 'Fourth, Long, and Hopeful', 'sleeper'],
+    ['espn:123', 'Corner Route Club', 'espn']
   ])
   for (const entry of data.leagues) {
     assert.equal(entry.roster.length, 14, entry.platform)
