@@ -322,6 +322,7 @@ export default function App() {
               segment={segment}
               onSegment={setSegment}
               now={now}
+              blocked={sheetOpen}
               onOpenPlayer={openPlayer}
               onNavigate={navigate}
             />

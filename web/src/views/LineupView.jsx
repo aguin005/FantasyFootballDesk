@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import Icon from '../components/Icon.jsx'
+import Peek from '../components/Peek.jsx'
 import {
   Section,
   Segmented,
@@ -28,7 +30,7 @@ const SEGMENTS = [
 
 const REASON_LABEL = { out: 'Out', doubtful: 'Doubtful', bye: 'On bye', noteam: 'No NFL team', upgrade: 'Upgrade' }
 
-export default function LineupView({ league, report, byes, segment, onSegment, now, onOpenPlayer, onNavigate }) {
+export default function LineupView({ league, report, byes, segment, onSegment, now, blocked, onOpenPlayer, onNavigate }) {
   // Byes needs the season's schedule, which older copies of the data lack.
   const segments = byes ? SEGMENTS : SEGMENTS.filter((option) => option.value !== 'byes')
   const current = segments.some((option) => option.value === segment) ? segment : 'roster'
@@ -47,7 +49,7 @@ export default function LineupView({ league, report, byes, segment, onSegment, n
     <>
       <Segmented options={options} value={current} onChange={onSegment} label="Lineup view" />
       <div key={current} className="view">
-        {current === 'roster' && <Roster report={report} now={now} onOpenPlayer={onOpenPlayer} />}
+        {current === 'roster' && <Roster report={report} now={now} blocked={blocked} onOpenPlayer={onOpenPlayer} />}
         {current === 'startsit' && (
           <StartSit report={report} now={now} onOpenPlayer={onOpenPlayer} onNavigate={onNavigate} />
         )}
@@ -58,20 +60,26 @@ export default function LineupView({ league, report, byes, segment, onSegment, n
   )
 }
 
-function Roster({ report, now, onOpenPlayer }) {
-  const groups = [
-    ['Starters', report.starters, report.hasProjections ? `${formatPoints(report.projectedTotal)} pts` : null],
-    ['Bench', report.bench, plural(report.bench.length, 'player')],
-    ['Reserve', report.reserve, null]
-  ]
+/** Everyone by spot. A tap opens a player's sheet, and a hold runs through their seasons (see Peek.jsx). */
+function Roster({ report, now, blocked, onOpenPlayer }) {
+  const groups = useMemo(
+    () =>
+      [
+        ['Starters', report.starters, report.hasProjections ? `${formatPoints(report.projectedTotal)} pts` : null],
+        ['Bench', report.bench, plural(report.bench.length, 'player')],
+        ['Reserve', report.reserve, null]
+      ].map(([title, players, meta]) => [title, sortBySlot(players), meta]),
+    [report]
+  )
+  const everyone = useMemo(() => groups.flatMap(([, players]) => players), [groups])
 
-  return groups.map(([title, players, meta]) =>
+  const sections = groups.map(([title, players, meta]) =>
     players.length === 0 ? null : (
       <Section key={title} title={title} meta={meta} id={`roster-${title}`}>
         <div className="card">
           <ul className="list">
-            {sortBySlot(players).map((player) => (
-              <li key={player.playerId}>
+            {players.map((player) => (
+              <li key={player.playerId} data-player={player.playerId}>
                 <PlayerRow
                   player={player}
                   lead={<SlotPill label={slotLabel(player)} position={player.position} />}
@@ -89,6 +97,12 @@ function Roster({ report, now, onOpenPlayer }) {
         </div>
       </Section>
     )
+  )
+  if (!everyone.length) return sections
+  return (
+    <Peek players={everyone} now={now} known={report.scheduleKnown} blocked={blocked}>
+      {sections}
+    </Peek>
   )
 }
 

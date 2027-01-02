@@ -3295,6 +3295,221 @@ img {
   }
 }
 
+/* A player's season above the finger that holds them in the lineup (Peek.jsx). */
+
+.peek-list,
+.peek-list .row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.peek-list .row .avatar {
+  transition: transform 0.45s var(--spring);
+}
+
+.peek-list .is-peeked .avatar {
+  transform: scale(1.14);
+}
+
+/* The row under the finger is the lit one, not the one it came down on. */
+.peek-list.is-peeking [data-player]:not(.is-peeked) .row {
+  background-color: transparent;
+  transition-duration: 0.3s;
+}
+
+.peek-list .is-peeked .row {
+  background-color: var(--fill-pressed);
+  transition-duration: 0s;
+}
+
+.peek-list.is-nudging .section:first-child li:first-child .row {
+  animation: nudge-row 1.1s var(--ease) 2;
+}
+
+.peek-list.is-nudging .section:first-child li:first-child .avatar {
+  animation: nudge-avatar 1.1s var(--ease) 2;
+}
+
+@keyframes nudge-row {
+  30%,
+  55% {
+    background-color: var(--fill-pressed);
+  }
+}
+
+@keyframes nudge-avatar {
+  30%,
+  55% {
+    transform: scale(1.14);
+  }
+}
+
+.peek {
+  position: fixed;
+  z-index: 65;
+  top: max(8px, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  width: min(100% - 16px, 30rem);
+  margin: 0 auto;
+  padding: 4px 18px 8px;
+  border-radius: 28px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translateY(var(--shift, 0px));
+  transition: transform 0.42s var(--ease), opacity 0.16s;
+}
+
+.peek.is-out {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--shift, 0px)) scale(0.12);
+  transition: transform 0.3s var(--ease), opacity 0.2s 0.08s, visibility 0s 0.3s;
+}
+
+.peek.is-still,
+.peek.is-still :is(.peek-reel > div, .peek-bar, .peek-average) {
+  transition: none !important;
+}
+
+.peek-reel {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+
+.peek-reel > div {
+  transition: transform 0.38s var(--ease);
+}
+
+.peek-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.peek .peek-head .avatar {
+  width: 52px;
+  height: 52px;
+}
+
+.peek-head .avatar-initials {
+  font-size: 18px;
+}
+
+.peek-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.peek-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.peek-name > span:first-child,
+.peek-sub,
+.peek-foot > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.peek-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--label-2);
+}
+
+.peek-points {
+  font-family: var(--font-rounded);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.peek-season {
+  --between: 8px;
+}
+
+.peek-season.is-long {
+  --between: 4px;
+}
+
+.peek-plot,
+.peek-weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  gap: var(--between);
+}
+
+.peek-plot {
+  position: relative;
+  height: 80px;
+  margin-top: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.peek-col {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+}
+
+.peek-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--volt);
+  transition: transform 0.42s var(--ease);
+}
+
+.peek-average {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.75);
+  transition: transform 0.42s var(--ease), opacity 0.2s;
+}
+
+.peek-weeks {
+  margin: 5px 0 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--label-2);
+}
+
+.peek-weeks > span {
+  display: flex;
+  justify-content: center;
+}
+
+.peek-foot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.peek-foot > span:nth-child(2) {
+  color: var(--label-2);
+}
+
+@media (max-height: 640px) {
+  .peek-plot {
+    height: 62px;
+  }
+}
+
 /* Matchup prep. The card gets one line, your chance and the to-do count, and the
    head to head sheet gets the full list, the scouting report, and the series. */
 
