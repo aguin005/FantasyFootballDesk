@@ -16,15 +16,25 @@ import {
   weekDates
 } from '../lib/nflSchedule.js'
 
-// A horizontal drag this far on the tab opens the panel, the way a drawer pulls out.
-const PULL_PX = 24
+// A finger that has moved this far toward the middle is pulling, not tapping.
+const PULL_PX = 6
 
 /**
- * The slim tab on the right edge that pulls out the NFL schedule. A tap opens it
- * too, and so does a drag toward the middle of the screen.
+ * The slim tab on the right edge that pulls out the NFL schedule. A tap opens it,
+ * and a drag toward the middle of the screen brings the panel along under the
+ * finger. onPull gets the drag, which the panel's sheet takes over by adding its
+ * move and end, and null once the finger is up.
  */
-export function ScheduleTab({ onOpen, inert }) {
+export function ScheduleTab({ onOpen, onPull, inert }) {
   const start = useRef(null)
+  const pull = useRef(null)
+  const end = (event) => {
+    start.current = null
+    if (!pull.current) return
+    pull.current.done = true
+    pull.current.end?.(event.timeStamp)
+    onPull(null)
+  }
   return (
     <button
       type="button"
@@ -32,25 +42,29 @@ export function ScheduleTab({ onOpen, inert }) {
       aria-label="NFL schedule"
       aria-haspopup="dialog"
       inert={inert}
-      onClick={onOpen}
+      onClick={(event) => {
+        // A mouse sends a click at the end of a drag too. The keyboard's has no count.
+        if (!pull.current || event.detail === 0) onOpen()
+      }}
       onPointerDown={(event) => {
         start.current = event.clientX
+        pull.current = null
         // The tab is narrow, so the drag leaves it at once. Capturing keeps the
         // moves coming here. Touch captures on its own, a mouse has to ask.
         event.currentTarget.setPointerCapture?.(event.pointerId)
       }}
       onPointerMove={(event) => {
-        if (start.current != null && start.current - event.clientX > PULL_PX) {
-          start.current = null
-          onOpen()
+        if (start.current == null) return
+        if (pull.current) {
+          pull.current.x = event.clientX
+          pull.current.move?.(event.clientX, event.timeStamp)
+        } else if (start.current - event.clientX > PULL_PX) {
+          pull.current = { x: event.clientX, time: event.timeStamp }
+          onPull(pull.current)
         }
       }}
-      onPointerUp={() => {
-        start.current = null
-      }}
-      onPointerCancel={() => {
-        start.current = null
-      }}
+      onPointerUp={end}
+      onPointerCancel={end}
     >
       <Icon name="calendar" strokeWidth={2.2} />
     </button>
@@ -65,7 +79,7 @@ export function ScheduleTab({ onOpen, inert }) {
  * same, which is how a bye three weeks out shows up early. Each game links to
  * ESPN's game page, which is where live scores are.
  */
-export default function SchedulePanel({ open, onClose, schedule, later, league, now }) {
+export default function SchedulePanel({ open, onClose, pull, schedule, later, league, now }) {
   const list = useRef(null)
   const weeks = [schedule, ...(later || [])].filter(Boolean)
   const [index, setIndex] = useState(0)
@@ -109,7 +123,7 @@ export default function SchedulePanel({ open, onClose, schedule, later, league, 
   }, [open, position, thisWeek])
 
   return (
-    <Sheet open={open} onClose={onClose} labelledBy="schedule-title" side>
+    <Sheet open={open} onClose={onClose} labelledBy="schedule-title" side pull={pull}>
       <header className="schedule-head">
         <h2 id="schedule-title" className="sheet-title">
           NFL schedule

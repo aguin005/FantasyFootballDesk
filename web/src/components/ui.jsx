@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 import Portrait from './Portrait.jsx'
+import Roll from './Roll.jsx'
 import { injuryLevel, injuryLabel, injuryShort, gameState, hasNoTeam } from '../lib/lineup.js'
 import { kickoffLabel } from '../lib/format.js'
 
@@ -25,7 +26,7 @@ export function Section({ title, meta, action, foot, children, id }) {
 
 export function LinkButton({ children, onClick, icon = 'chevronRight' }) {
   return (
-    <button type="button" className="link-btn" onClick={onClick}>
+    <button type="button" className="link-btn press" onClick={onClick}>
       {children}
       {icon && <Icon name={icon} strokeWidth={2.4} />}
     </button>
@@ -142,7 +143,9 @@ export function Points({ value, caption = 'proj', digits = 1 }) {
   if (value == null) return null
   return (
     <span className="row-trail">
-      <span className="row-value">{value.toFixed(digits)}</span>
+      <span className="row-value">
+        <Roll>{value.toFixed(digits)}</Roll>
+      </span>
       {caption && <span className="row-caption">{caption}</span>}
     </span>
   )
@@ -201,6 +204,12 @@ export function Segmented({ options, value, onChange, label, className = '' }) {
   )
 }
 
+/** Moves a sideways row by this much, in one go where motion is not wanted. */
+export function glide(row, by) {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  row.scrollBy({ left: by, behavior: still ? 'auto' : 'smooth' })
+}
+
 export function Chips({ options, value, onChange, label }) {
   // Chips scroll sideways, so one chosen from elsewhere, like Track record from
   // its summary row, can be off screen. Bring the chosen one into view.
@@ -211,7 +220,7 @@ export function Chips({ options, value, onChange, label }) {
     const box = row.current.getBoundingClientRect()
     const chip = chosen.getBoundingClientRect()
     if (chip.left < box.left || chip.right > box.right) {
-      row.current.scrollLeft += chip.left - box.left - (box.width - chip.width) / 2
+      glide(row.current, chip.left - box.left - (box.width - chip.width) / 2)
     }
   }, [value])
   return (

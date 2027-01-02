@@ -789,7 +789,8 @@ interpret yourself.
 ## NFL schedule panel
 
 A slim tab on the right edge of the screen pulls out the NFL schedule, this week first. Tap it, or drag
-it toward the middle. Drag the panel back to the right, tap outside it, or press Escape to close it.
+it toward the middle and the panel comes along under your finger. Drag it back to the right, tap outside
+it, or press Escape to close it. The phone's back button closes it too, like every other sheet.
 
 - **In kickoff order,** grouped by day in your own time zone, so a 9:30 AM game in Europe sits at
   the top of Sunday.
@@ -844,6 +845,10 @@ trade checkmarks and the bars all overshoot slightly before they settle. The cur
 a real damped spring and written as CSS `linear()` easings in `styles.css`. `--spring` overshoots
 about 16%, and `--spring-soft` about 4% for large surfaces like sheets. Browsers without `linear()`
 get a curve that overshoots once.
+
+Sheets follow a finger one to one, by the grabber or by their content once it is scrolled to its
+top. Let go, they set off at the finger's own speed (`web/src/lib/drag.js`), and one that is still
+on its way in can be caught. Numbers that change on screen roll over digit by digit.
 
 The rings draw once and hold still under Reduce Motion, and they also pause while they are off
 screen, behind a sheet, or in a hidden tab. Under Increase Contrast the grain and the rings behind

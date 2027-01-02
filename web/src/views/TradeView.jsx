@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../components/Icon.jsx'
+import Roll from '../components/Roll.jsx'
 import { Section, Segmented, PlayerRow, Points, EmptyState, LinkButton } from '../components/ui.jsx'
 import { formatPoints, signed } from '../lib/format.js'
 
@@ -115,7 +116,9 @@ export default function TradeView({ league }) {
               </div>
               <div className={net > 0.05 ? 'dock-net is-up' : net < -0.05 ? 'dock-net is-down' : 'dock-net'}>
                 <span className="stat-label">Net</span>
-                <span className="stat-value">{signed(net)}</span>
+                <span className="stat-value">
+                  <Roll>{signed(net)}</Roll>
+                </span>
               </div>
             </div>
           ) : (
@@ -168,7 +171,9 @@ function DockBar({ label, value, scale, get }) {
       <span className="bar">
         <span style={{ width: `${(value / scale) * 100}%` }} />
       </span>
-      <span className="num">{formatPoints(value, 0)}</span>
+      <span className="num">
+        <Roll>{formatPoints(value, 0)}</Roll>
+      </span>
     </div>
   )
 }
