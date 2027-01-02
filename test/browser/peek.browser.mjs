@@ -159,7 +159,7 @@ export default async function run(browser) {
     await page.keyboard.press('2')
     const words = page.locator('.toast', { hasText: 'Hold a player' })
     await words.waitFor()
-    await words.waitFor({ state: 'detached' })
+    await words.waitFor({ state: 'detached', timeout: 15000 })
     await page.reload()
     await page.locator('.peek-list').waitFor()
     await page.waitForTimeout(1800)

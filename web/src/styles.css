@@ -2781,6 +2781,21 @@ img {
   font-weight: 600;
 }
 
+/* What a finger or a script moves is where it was put at once. Under Reduce Motion
+   everything else has a very short transition (see the end of this file), which would
+   keep it a frame behind, and a real number in sight beside its forecast. */
+.deck,
+.deck-card,
+.deck-shade,
+.deck-foot *,
+.real-or-ahead *,
+.forecast-pill,
+.track-fill,
+.track-knob,
+.peek * {
+  transition: none;
+}
+
 /* The deck. Each league's card lies on the next, and the edges that stand out above
    the front one name their league and its score. Where a card is comes from
    deckMotion.js, in transforms only. */
