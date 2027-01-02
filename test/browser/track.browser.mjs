@@ -18,6 +18,7 @@ const look = (page) =>
       scores: seen('.matchup-score > *').map((value) => parseFloat(value)),
       subs: seen('.matchup-proj > *, .matchup-side [data-ahead$="-left"]'),
       pill: seen('.forecast-pill')[0] || null,
+      lead: seen('[data-ahead="verdict"]')[0] || null,
       left: [...card.querySelectorAll('[data-ahead]')].map((node) => node.textContent).join('')
     }
   })
@@ -73,6 +74,14 @@ export default async function run(browser) {
   await page.waitForTimeout(400)
   const back = await look(page)
   assert.ok(back.scores[0] < half.scores[0])
+  // All along, the line under the scores is the difference between the two it stands under.
+  for (let share = 0.32; share < 1; share += 0.04) {
+    await touch.to(at(share))
+    const { scores, lead } = await look(page)
+    const by = scores[0] - scores[1]
+    const expected = Math.abs(by) < 0.05 ? 'Level' : `${by > 0 ? 'Ahead' : 'Behind'} by ${Math.abs(by).toFixed(1)}`
+    assert.equal(lead, expected, `under ${scores.join(' and ')}`)
+  }
   await touch.lift()
   await settled()
   assert.equal(await text(page.locator(CARD)), real, 'the real card, to the letter')

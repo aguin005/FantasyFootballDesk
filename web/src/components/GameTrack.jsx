@@ -291,12 +291,14 @@ function drawing(track, root, latest) {
       return
     }
 
-    const lead = then.me.score - then.them.score
+    // The line under the scores counts with them as they read, or it would be 0.1 off now and then.
+    const [my, their] = [formatPoints(then.me.score), formatPoints(then.them.score)]
+    const lead = my - their
     const level = Math.abs(lead) < 0.05
     const when = new Date(Math.round(time / FIVE_MINUTES) * FIVE_MINUTES).toISOString()
     const moment = time > now ? `${weekday(when, 'short')} ${clockTime(when)}` : 'now'
-    write(mine, formatPoints(then.me.score))
-    write(theirs, formatPoints(then.them.score))
+    write(mine, my)
+    write(theirs, their)
     mine.classList.toggle('is-behind', lead < -0.05)
     theirs.classList.toggle('is-behind', lead > 0.05)
     for (const [node, left] of [[myLeft, then.me.left], [theirLeft, then.them.left]]) write(node, `Forecast · ${left ? `${left} to play` : 'all played'}`)
