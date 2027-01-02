@@ -11,7 +11,7 @@ export default async function run(browser) {
   const start = page.url()
 
   for (const [key, opener] of [
-    ['1', '.matchup'],
+    ['1', '.is-front .matchup'],
     ['1', '.playoff'],
     ['1', '.schedule-tab'],
     ['2', 'main button.row']
@@ -34,7 +34,7 @@ export default async function run(browser) {
 
   // One sheet right after another, which had better not close the second.
   await page.keyboard.press('1')
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await isOpen()
   await marked(true)
   await page.evaluate(() => {
@@ -54,14 +54,14 @@ export default async function run(browser) {
   assert.equal(await page.locator('.sheet-layer').count(), 0)
 
   // A reload with a sheet open starts without it, and back works as before.
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await isOpen()
   await marked(true)
   await page.reload()
   await page.locator('.large-title').waitFor()
   await marked(false)
   assert.equal(await page.locator('.sheet-layer').count(), 0)
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await isOpen()
   await marked(true)
   await page.goBack()

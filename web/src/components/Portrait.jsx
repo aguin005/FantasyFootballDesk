@@ -23,7 +23,7 @@ export default function Portrait({ player, size }) {
 
   return (
     <span className={className} data-pos={player.position || undefined} aria-hidden="true">
-      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed((sources) => [...sources, src])} />
+      <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed((sources) => [...sources, src])} />
     </span>
   )
 }

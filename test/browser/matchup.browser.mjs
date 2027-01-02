@@ -25,11 +25,11 @@ export default async function run(browser) {
   espn.roster.find((player) => player.name === "Ja'Marr Chase").points = null
   espn.matchup = { ...espn.matchup, score: 60, opponentScore: 60 }
   const { context, page } = await open(browser, data, { errors, at: LATE })
-  await page.locator('.league-chip').nth(1).click()
-  await page.locator('.matchup', { hasText: espn.name }).waitFor()
+  await page.getByRole('radio', { name: espn.name }).click()
+  await page.locator('.is-front', { hasText: espn.name }).waitFor()
   // Six starters with ten points, a kicker still to play for nine, and one on bye.
-  assert.match(await text(page.locator('.matchup-side').first()), /60\.0 Proj 69\.0 · 1 to play$/)
-  await page.locator('.matchup').click()
+  assert.match(await text(page.locator('.is-front .matchup-side').first()), /60\.0 Proj 69\.0 · 1 to play$/)
+  await page.locator('.is-front .matchup').click()
   assert.match(await text(page.locator('.h2h-list li', { hasText: 'J. Chase' })), /^J\. Chase CIN · Played 0\.0 proj 0\.0/)
   await context.close()
 
@@ -45,9 +45,9 @@ export default async function run(browser) {
     over.generatedAt = DONE
     for (const league of over.leagues) Object.assign(league.matchup, { score, opponentScore: 100 })
     const { context, page } = await open(browser, over, { errors, at: DONE })
-    assert.equal(await text(page.locator('.matchup .pill')), 'FINAL')
-    assert.equal(await text(page.locator('.matchup-foot > span').first()), line)
-    await page.locator('.matchup').click()
+    assert.equal(await text(page.locator('.is-front .deck-standing .pill')), 'Final')
+    assert.equal(await text(page.locator('.is-front .matchup-foot > span').first()), line)
+    await page.locator('.is-front .matchup').click()
     assert.equal((await page.locator('.h2h-margin').textContent()).trim(), margin)
     await context.close()
   }
@@ -58,7 +58,7 @@ export default async function run(browser) {
     const second = dashboard()
     const chance = async () => {
       const { context, page } = await open(browser, second, { errors })
-      const seen = [await text(page.locator('.matchup-foot > span').first()), parseInt(await page.locator('.matchup-chance strong').innerText(), 10)]
+      const seen = [await text(page.locator('.is-front .matchup-foot > span').first()), parseInt(await page.locator('.is-front .matchup-chance strong').innerText(), 10)]
       await context.close()
       return seen
     }

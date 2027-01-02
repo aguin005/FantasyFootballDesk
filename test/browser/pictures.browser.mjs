@@ -20,6 +20,8 @@ export default async function run(browser) {
       return works(url) ? route.fulfill({ contentType: 'image/png', body: PIXEL }) : route.fulfill({ status: 404 })
     })
     // open() blocks every picture, so what it asked for does not count.
+    // It is all over with first, or a busy machine hears about the last of it later.
+    await page.waitForLoadState('networkidle')
     await page.goto('about:blank')
     asked.clear()
     await page.goto(APP)

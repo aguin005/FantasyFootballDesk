@@ -65,7 +65,7 @@ export default async function run(browser) {
     await tap(page, PIN)
     await page.locator('.large-title').waitFor()
     assert.equal(await text(page.locator('.large-title')), 'TODAY')
-    assert.match(await page.locator('.league-chip').first().innerText(), /Blood, Sweat, and Beers/)
+    assert.match(await page.locator('.deck-card.is-front').innerText(), /Blood, Sweat, and Beers/)
     const stored = await page.evaluate(() => ({ key: localStorage.getItem('league-desk:key'), guard: localStorage.getItem('league-desk:pin-guard') }))
     assert.ok(stored.key, 'the key is kept on this device')
     assert.equal(stored.guard, null, 'the right PIN clears the count')

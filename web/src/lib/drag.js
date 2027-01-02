@@ -49,3 +49,8 @@ export function release(distance, speed, { damping = 1, seconds = 0.5 } = {}) {
   const stops = Array.from({ length: STEPS }, (_, step) => (1 - left((step / STEPS) * seconds)).toFixed(4))
   return `transform ${seconds}s linear(${stops.join(', ')}, 1)`
 }
+
+// A sideways drag that has begun owns the finger, so a pull on the page that the same
+// finger also drew out a little is let go of (see usePullToRefresh).
+export const FINGER_TAKEN = 'fingertaken'
+export const takeFinger = () => window.dispatchEvent(new Event(FINGER_TAKEN))

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import NavBar from './components/NavBar.jsx'
 import TabBar from './components/TabBar.jsx'
 import LeagueSwitcher from './components/LeagueSwitcher.jsx'
+import Deck, { showsAll } from './components/Deck.jsx'
 import PlayerSheet from './components/PlayerSheet.jsx'
 import { MatchupSheet } from './components/Matchup.jsx'
 import { StandingsSheet } from './components/Playoffs.jsx'
@@ -73,13 +74,22 @@ export default function App() {
   const live = useLive(data, visible, now)
   const leagues = useMemo(() => withLive(data, live), [data, live])
   const league = leagues.find((entry) => entry.id === leagueId) || leagues[0] || null
-  const over = allKickedOff(data?.schedule, now)
-  const report = useMemo(() => (league ? lineupReport(league.roster, now, { slots: openSlots(league), over }) : null), [league, now, over])
-  // The points are as of the live answer when there is one, the refresh otherwise.
-  const scoredAt = league?.liveAt ? new Date(league.liveAt).toISOString() : data?.generatedAt
-  const matchup = useMemo(() => matchupReport(league, scoredAt, now), [league, scoredAt, now])
-  const byes = useMemo(() => byeReport(league, report, data?.byeWeeks, data?.week, now), [league, report, data, now])
-  const prep = useMemo(() => prepReport(league, matchup, report, byes, now), [league, matchup, report, byes, now])
+  // What every screen says about a league, worked out once for each that is asked for.
+  const reportsOf = useMemo(() => {
+    const over = allKickedOff(data?.schedule, now)
+    const made = new Map()
+    return (entry) => {
+      if (!made.has(entry)) {
+        const report = lineupReport(entry.roster, now, { slots: openSlots(entry), over })
+        // The points are as of the live answer when there is one, the refresh otherwise.
+        const matchup = matchupReport(entry, entry.liveAt ? new Date(entry.liveAt).toISOString() : data.generatedAt, now)
+        const byes = byeReport(entry, report, data.byeWeeks, data.week, now)
+        made.set(entry, { report, matchup, byes, prep: prepReport(entry, matchup, report, byes, now) })
+      }
+      return made.get(entry)
+    }
+  }, [data, now])
+  const { report, matchup, byes, prep } = league ? reportsOf(league) : {}
   // Your score each week, which shapes the contour rings behind the title.
   const weekly = useMemo(() => weeklyScores(league), [league])
 
@@ -134,6 +144,7 @@ export default function App() {
 
   const openPlayer = useCallback((player) => setSheetPlayer(resolvePlayer(league, player)), [league])
   const closePlayer = useCallback(() => setSheetPlayer(null), [])
+  const openMatchup = useCallback(() => setMatchupOpen(true), [])
   const closeMatchup = useCallback(() => setMatchupOpen(false), [])
   const closeSchedule = useCallback(() => setScheduleOpen(false), [])
   const closeStandings = useCallback(() => setStandingsOpen(false), [])
@@ -249,7 +260,10 @@ export default function App() {
           <h1 className="large-title">{title}</h1>
         </header>
 
-        <LeagueSwitcher leagues={leagues} activeId={league.id} onChange={setLeagueId} unseen={seen.counts} />
+        {/* On Today the leagues are a deck of cards, below, as long as all of them show. */}
+        {!(activeTab === 'today' && showsAll(leagues.length)) && (
+          <LeagueSwitcher leagues={leagues} activeId={league.id} onChange={setLeagueId} unseen={seen.counts} />
+        )}
 
         {!online && (
           <Notice tone="blue" icon="wifiOff" title="You're offline">
@@ -271,20 +285,31 @@ export default function App() {
           </Notice>
         )}
 
-        <div key={`${activeTab}:${league.id}`} className="view">
+        {activeTab === 'today' && (
+          <div className="view">
+            <Deck
+              leagues={leagues}
+              activeId={league.id}
+              reportsOf={reportsOf}
+              now={now}
+              unseen={seen.counts}
+              blocked={sheetOpen}
+              onChange={setLeagueId}
+              onOpen={openMatchup}
+            />
+          </div>
+        )}
+        <div key={`${activeTab}:${league.id}`} className={activeTab === 'today' ? 'view is-below' : 'view'}>
           {activeTab === 'today' && (
             <TodayView
               league={league}
               report={report}
               byes={byes}
-              matchup={matchup}
-              prep={prep}
               changes={data.changes || []}
               seenSince={seen.since(league.id)}
               news={data.news || []}
               now={now}
               onOpenPlayer={openPlayer}
-              onOpenMatchup={() => setMatchupOpen(true)}
               onOpenStandings={() => setStandingsOpen(true)}
               onNavigate={navigate}
             />

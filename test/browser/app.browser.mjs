@@ -31,7 +31,7 @@ export default async function run(browser) {
   // Sheets: a player, the head to head, the standings, the NFL schedule.
   await page.keyboard.press('1')
   const sheets = [
-    [() => page.locator('.matchup-card, .card.matchup, [class*="matchup"]').first().click(), /matchup/i],
+    [() => page.locator('.is-front .matchup').click(), /matchup/i],
     [() => page.locator('#today-playoffs').locator('xpath=ancestor::section[1]').locator('.playoff').click(), /Standings/],
     [() => page.locator('.schedule-tab').click(), /NFL schedule/]
   ]
