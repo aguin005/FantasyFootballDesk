@@ -3,7 +3,7 @@ import { SLOT_ORDER, gameState, scheduleKnown, slotOf, sortBySlot } from './line
 // Kickoff to final whistle for a typical game. Only the fraction of a live game
 // that is left matters, and the wall clock tracks the game clock closely enough
 // for that.
-const GAME_MS = 190 * 60 * 1000
+export const GAME_MS = 190 * 60 * 1000
 
 // Closer than this and a projected margin means nothing. A final one always does.
 const EVEN_MARGIN = 0.5

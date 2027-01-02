@@ -65,7 +65,7 @@ export default async function run(browser) {
 
   // By its content, a sheet comes down with the finger, and turned around the same
   // finger scrolls it.
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await settled()
   const scroll = () => page.locator('.sheet-body').evaluate((node) => node.scrollTop)
   await touch('touchStart', 150, 300)
@@ -93,7 +93,7 @@ export default async function run(browser) {
   // down, so a busy machine still gets there before the sheet has arrived.
   await client.send('Animation.enable')
   await client.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await page.waitForFunction(() => {
     const node = document.querySelector('.sheet-layer.is-open .sheet')
     return node && new DOMMatrix(getComputedStyle(node).transform).m42 < innerHeight * 0.7
@@ -140,8 +140,8 @@ export default async function run(browser) {
     return [transform, opacity, backgroundColor].join()
   }
   for (const [key, selectors] of [
-    ['1', ['.link-btn', '.story-link', 'button.row', '.matchup', '.playoff', '.league-chip', '.tab', '.nav .icon-btn']],
-    ['2', ['.seg-item']],
+    ['1', ['.link-btn', '.story-link', 'button.row', '.is-front .matchup', '.playoff', '.deck-edge', '.tab', '.nav .icon-btn']],
+    ['2', ['.seg-item', '.league-chip']],
     ['3', ['.chip', '.player-chip', 'a.story-headline']],
     ['5', ['.picker', '.trade-seg .seg-item']]
   ]) {
@@ -150,7 +150,9 @@ export default async function run(browser) {
       const target = page.locator(`${selector}:visible`).last()
       await target.scrollIntoViewIfNeeded()
       await target.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)))
-      const before = await target.evaluate(look)
+      // The whole card gives way under a finger on the matchup.
+      const answers = selector.includes('.matchup') ? page.locator('.is-front .deck-face') : target
+      const before = await answers.evaluate(look)
       // A picker opens at once under a mouse, so the state is set and not pressed.
       const { root } = await client.send('DOM.getDocument')
       await target.evaluate((node) => node.setAttribute('data-pressed', ''))
@@ -158,7 +160,7 @@ export default async function run(browser) {
       await client.send('CSS.enable')
       await client.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] })
       await page.waitForTimeout(150)
-      assert.notEqual(await target.evaluate(look), before, `${selector} answers a press`)
+      assert.notEqual(await answers.evaluate(look), before, `${selector} answers a press`)
       await client.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })
       await target.evaluate((node) => node.removeAttribute('data-pressed'))
     }

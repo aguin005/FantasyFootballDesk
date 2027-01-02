@@ -264,6 +264,8 @@ export function prepReport(league, matchup, report, byes, now = Date.now()) {
     // theirs after their likely swaps.
     myProjection: matchup.me.carried + total(mine).mean,
     theirProjection: matchup.them.carried + total(theirs).mean,
+    // The opponent's side as the chance counts it, for playing the week out.
+    theirRows: theirs,
     edges: edges(mine, theirs),
     recent: recentForm(league, opponent),
     series: seasonSeries(league, opponent)

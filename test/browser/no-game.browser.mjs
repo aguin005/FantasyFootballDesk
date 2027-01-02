@@ -60,7 +60,7 @@ export default async function run(browser) {
     await page.keyboard.press('4')
     assert.doesNotMatch(await text(page.locator('main')), /Bye/)
     await page.keyboard.press('1')
-    await page.locator('.matchup').click()
+    await page.locator('.is-front .matchup').click()
     assert.doesNotMatch(await text(page.locator('.h2h-list')), /Bye/)
     await context.close()
   }
@@ -71,7 +71,7 @@ export default async function run(browser) {
     const starter = data.leagues[0].roster.find((player) => player.name === 'Pat Freiermuth')
     starter.team = 'FA'
     const { context, page } = await open(browser, data, { errors })
-    await page.locator('.matchup').click()
+    await page.locator('.is-front .matchup').click()
     assert.match(await text(page.locator('.h2h-list li', { hasText: 'Freiermuth' })), /FA · No NFL team/)
     await context.close()
   }

@@ -63,7 +63,7 @@ export default async function run(browser) {
 
   // Another sheet opened while the first one leaves keeps the page behind it locked.
   await page.getByRole('navigation').getByText('Today').tap()
-  await page.locator('.matchup').tap()
+  await page.locator('.is-front .matchup').tap()
   await page.locator('.sheet-layer.is-open').waitFor()
   await page.evaluate(() => {
     document.querySelector('.sheet-close').click()

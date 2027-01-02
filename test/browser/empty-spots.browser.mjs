@@ -21,7 +21,7 @@ export default async function run(browser) {
   assert.equal(await page.locator('.tab-dot').count(), 1)
 
   // The to-do list and start and sit name the same moves.
-  await page.locator('.matchup').click()
+  await page.locator('.is-front .matchup').click()
   const items = page.getByRole('dialog').locator('#prep-todo').locator('xpath=ancestor::section[1]').locator('.row')
   assert.match(await text(items.nth(0)), /^Start Chuba Hubbard at RB Nobody is in that spot\. \+\d+%$/)
   assert.equal(await text(items.nth(1)), 'Find a TE Nobody is in that spot, and nobody on your bench can play it.')
@@ -55,7 +55,7 @@ export default async function run(browser) {
     }
   })
   await check.locator('.all-clear', { hasText: 'Your lineup is set' }).waitFor()
-  await page.locator('.matchup').click()
+  await page.locator('.is-front .matchup').click()
   assert.match(await text(page.locator('.sheet .section-foot').last()), /^Scores come straight from Sleeper\./, 'not the last refresh, which is older')
 
   await context.close()

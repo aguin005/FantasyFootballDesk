@@ -386,6 +386,8 @@ img {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
+  /* A card of the deck leaves over the side. */
+  overflow-x: clip;
 }
 
 .ambient {
@@ -761,6 +763,11 @@ img {
 
 .section:first-child {
   margin-top: 8px;
+}
+
+/* Under the deck, which is a view of its own and stays when the league changes. */
+.view.is-below > .section:first-child {
+  margin-top: 26px;
 }
 
 .section-head {
@@ -1461,6 +1468,14 @@ img {
 
 .toast[data-icon='checkCircle'] svg {
   color: var(--green);
+}
+
+.toast.is-hint {
+  width: max-content;
+}
+
+.toast.is-hint svg {
+  color: var(--tint-ink);
 }
 
 .toast.is-leaving {
@@ -2458,9 +2473,6 @@ img {
 
 .summary {
   padding: 18px 18px 16px;
-  background:
-    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
-    var(--card);
 }
 
 .summary-team {
@@ -2607,14 +2619,13 @@ img {
   width: 100%;
   padding: 16px 18px 14px;
   border: 0;
+  background: none;
   text-align: left;
   color: inherit;
-  background:
-    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
-    var(--card);
 }
 
 .matchup-top {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2770,6 +2781,762 @@ img {
   font-weight: 600;
 }
 
+/* What a finger or a script moves is where it was put at once. Under Reduce Motion
+   everything else has a very short transition (see the end of this file), which would
+   keep it a frame behind, and a real number in sight beside its forecast. */
+.deck,
+.deck-card,
+.deck-shade,
+.deck-foot *,
+.real-or-ahead *,
+.forecast-pill,
+.track-fill,
+.track-knob,
+.peek * {
+  transition: none;
+}
+
+/* The deck. Each league's card lies on the next, and the edges that stand out above
+   the front one name their league and its score. Where a card is comes from
+   deckMotion.js, in transforms only. */
+
+.deck {
+  position: relative;
+  margin-top: 8px;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.deck:not(.is-single) {
+  cursor: grab;
+}
+
+.deck.is-dragged {
+  cursor: grabbing;
+}
+
+.deck-card {
+  position: absolute;
+  inset: 0 0 auto;
+  transform-origin: 50% 0;
+}
+
+.deck:not(.is-single) .deck-card {
+  will-change: transform;
+}
+
+.deck-face {
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    var(--card);
+  transition: transform 0.5s var(--spring);
+}
+
+/* Cards lying on each other need an edge of light and a shadow on the one behind. */
+.deck:not(.is-single) .deck-face {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 -10px 24px -14px rgba(0, 0, 0, 0.9);
+}
+
+.deck-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.deck-face:has(.matchup:active),
+.deck-card.is-front .deck-face:has(.deck-edge:active) {
+  transform: scale(0.97);
+  transition-duration: 0.12s;
+}
+
+.deck.is-dragged .deck-face {
+  transform: none;
+}
+
+.deck-edge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 4px 18px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: inherit;
+  transition: opacity 0.3s;
+}
+
+.deck-edge:focus-visible {
+  outline-offset: -4px;
+  border-radius: 20px;
+}
+
+.deck-card:not(.is-front) .deck-edge {
+  cursor: pointer;
+}
+
+.deck-card:not(.is-front) .deck-edge:active {
+  opacity: 0.6;
+  transition-duration: 0s;
+}
+
+.deck-edge .platform-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+[data-platform='espn'] > .deck-face .platform-dot {
+  background: var(--magenta);
+  box-shadow: 0 0 8px var(--magenta);
+}
+
+.deck-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.deck-record {
+  flex: 0 0 auto;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+.deck-edge .count-badge {
+  position: static;
+  flex: 0 0 auto;
+  box-shadow: none;
+}
+
+.deck-standing {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.deck-lead {
+  font-family: var(--font-rounded);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-lead small {
+  margin-right: 5px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--label-2);
+}
+
+.deck-lead.is-up {
+  color: var(--green-ink);
+}
+
+.deck-lead.is-down {
+  color: var(--red-ink);
+}
+
+/* Right below its edge, a card needs less air at the top. */
+.deck-edge + .deck-body .matchup {
+  padding-top: 2px;
+}
+
+.deck-edge + .deck-body .matchup-sides {
+  margin-top: 4px;
+}
+
+.deck-edge + .deck-body .summary {
+  padding-top: 6px;
+}
+
+.deck-foot {
+  display: grid;
+  justify-items: center;
+  /* One line always, so nothing below moves while the words change. */
+  height: 18px;
+  margin: 2px 18px 14px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--label-2);
+}
+
+.deck-foot > * {
+  grid-area: 1 / 1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+/* A hint stands where that line is, and goes for good with a tap. */
+.deck-foot .deck-hint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--tint-ink);
+}
+
+.deck-hint::after {
+  content: '';
+  position: absolute;
+  inset: -13px -16px;
+}
+
+.deck-hint svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+
+.deck-hint:active {
+  opacity: 0.5;
+}
+
+.deck-face.is-nudging {
+  animation: nudge-card 1.1s var(--ease) 2;
+}
+
+@keyframes nudge-card {
+  35% {
+    transform: translateX(-18px) rotate(-0.5deg);
+  }
+  70% {
+    transform: none;
+  }
+}
+
+/* The time track on a matchup, and the places for its forecast on the card. Each
+   forecast lies on the real value it stands in for, and only one of them shows. */
+
+.real-or-ahead {
+  display: grid;
+}
+
+.real-or-ahead > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.matchup-side.is-end .real-or-ahead {
+  justify-items: end;
+}
+
+.is-ahead,
+.forecast-pill {
+  visibility: hidden;
+}
+
+.is-away :is(.is-ahead, .forecast-pill) {
+  visibility: visible;
+}
+
+.is-away :is(.is-real, .matchup-link, .matchup-todo) {
+  visibility: hidden;
+}
+
+.is-away :is(.deck-standing, .deck-record, .matchup-top > .pill:not(.forecast-pill)) {
+  display: none;
+}
+
+.matchup-score > .is-ahead {
+  color: #c9dbff;
+}
+
+.matchup-score > .is-ahead.is-behind {
+  color: color-mix(in srgb, #c9dbff 62%, transparent);
+}
+
+.matchup-foot .real-or-ahead {
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-pill {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  height: 22px;
+  margin-top: -11px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-edge .forecast-pill {
+  top: 24px;
+  right: 18px;
+}
+
+.is-away .deck-edge {
+  padding-right: 176px;
+}
+
+.is-away .matchup-top {
+  padding-right: 158px;
+}
+
+.track {
+  position: relative;
+  margin: 0 18px;
+  /* The whole of it takes the finger, from above the faces to below the times. */
+  padding: 2px 13px 8px;
+  border-radius: 16px;
+  outline-offset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.track.is-held {
+  cursor: grabbing;
+}
+
+.track-line {
+  position: relative;
+  height: 112px;
+}
+
+.track-line::before,
+.track-fill {
+  content: '';
+  position: absolute;
+  top: 43px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.track-fill {
+  background: var(--volt);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.track-tick {
+  position: absolute;
+  top: 38px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #45414f;
+}
+
+.track-turn {
+  position: absolute;
+  top: 40px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px var(--card);
+}
+
+.track-turn.is-lost {
+  background: var(--red);
+}
+
+.track-stop {
+  position: absolute;
+  top: 0;
+  width: 0;
+}
+
+.track-faces {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: max-content;
+  transform: translateX(-50%);
+}
+
+.track-faces.is-them {
+  top: 54px;
+}
+
+.track-face {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 50%;
+  transition: transform 0.5s var(--spring);
+}
+
+.track-face + .track-face {
+  margin-left: calc(var(--step) - 36px);
+}
+
+.track-stop.is-on .track-face {
+  transform: scale(1.07);
+}
+
+.track .track-face .avatar {
+  width: 30px;
+  height: 30px;
+  box-shadow: 0 0 0 1.5px var(--card);
+}
+
+.track .track-face .avatar-initials {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+
+.track-face.is-more {
+  /* On top of the face it leans on, or its number could not be read. */
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--label-2);
+}
+
+.track-face.is-more::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #26222f;
+  box-shadow: 0 0 0 1.5px var(--card);
+}
+
+.track-face svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+/* How much of their game is played. */
+.track-face circle {
+  fill: none;
+  stroke: var(--volt);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--done, 0));
+  opacity: min(1, var(--done, 0) * 40);
+}
+
+.track-faces.is-them circle {
+  stroke: #aaa4b8;
+}
+
+.track-time {
+  position: absolute;
+  top: 94px;
+  left: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--label-2);
+  transition: color 0.2s;
+}
+
+.track-time.is-live {
+  color: var(--green-ink);
+}
+
+.track-time.is-on {
+  color: var(--label);
+}
+
+.track-knob {
+  position: absolute;
+  top: 32px;
+  left: -13px;
+  width: 26px;
+  height: 26px;
+}
+
+.track-knob span {
+  display: block;
+  height: 100%;
+}
+
+.track-knob span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #2b3114;
+  box-shadow: inset 0 0 0 2.5px var(--volt), 0 0 20px -4px var(--volt);
+  transition: transform 0.5s var(--spring);
+}
+
+.track-knob span::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--volt);
+}
+
+.track.is-held .track-knob span::before {
+  transform: scale(1.3);
+}
+
+.track.is-nudging .track-knob span {
+  animation: nudge-knob 1.1s var(--ease) 2;
+}
+
+@keyframes nudge-knob {
+  40% {
+    transform: translateX(30px);
+  }
+  75% {
+    transform: none;
+  }
+}
+
+/* A player's season above the finger that holds them in the lineup (Peek.jsx). */
+
+.peek-list,
+.peek-list .row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.peek-list .row .avatar {
+  transition: transform 0.45s var(--spring);
+}
+
+.peek-list .is-peeked .avatar {
+  transform: scale(1.14);
+}
+
+/* The row under the finger is the lit one, not the one it came down on. */
+.peek-list.is-peeking [data-player]:not(.is-peeked) .row {
+  background-color: transparent;
+  transition-duration: 0.3s;
+}
+
+.peek-list .is-peeked .row {
+  background-color: var(--fill-pressed);
+  transition-duration: 0s;
+}
+
+.peek-list.is-nudging .section:first-child li:first-child .row {
+  animation: nudge-row 1.1s var(--ease) 2;
+}
+
+.peek-list.is-nudging .section:first-child li:first-child .avatar {
+  animation: nudge-avatar 1.1s var(--ease) 2;
+}
+
+@keyframes nudge-row {
+  30%,
+  55% {
+    background-color: var(--fill-pressed);
+  }
+}
+
+@keyframes nudge-avatar {
+  30%,
+  55% {
+    transform: scale(1.14);
+  }
+}
+
+.peek {
+  position: fixed;
+  z-index: 65;
+  top: max(8px, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  width: min(100% - 16px, 30rem);
+  margin: 0 auto;
+  padding: 4px 18px 8px;
+  border-radius: 28px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translateY(var(--shift, 0px));
+  transition: transform 0.42s var(--ease), opacity 0.16s;
+}
+
+.peek.is-out {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--shift, 0px)) scale(0.12);
+  transition: transform 0.3s var(--ease), opacity 0.2s 0.08s, visibility 0s 0.3s;
+}
+
+.peek.is-still,
+.peek.is-still :is(.peek-reel > div, .peek-bar, .peek-average) {
+  transition: none !important;
+}
+
+.peek-reel {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+
+.peek-reel > div {
+  transition: transform 0.38s var(--ease);
+}
+
+.peek-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.peek .peek-head .avatar {
+  width: 52px;
+  height: 52px;
+}
+
+.peek-head .avatar-initials {
+  font-size: 18px;
+}
+
+.peek-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.peek-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.peek-name > span:first-child,
+.peek-sub,
+.peek-foot > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.peek-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--label-2);
+}
+
+.peek-points {
+  font-family: var(--font-rounded);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.peek-season {
+  --between: 8px;
+}
+
+.peek-season.is-long {
+  --between: 4px;
+}
+
+.peek-plot,
+.peek-weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  gap: var(--between);
+}
+
+.peek-plot {
+  position: relative;
+  height: 80px;
+  margin-top: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.peek-col {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+}
+
+.peek-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--volt);
+  transition: transform 0.42s var(--ease);
+}
+
+.peek-average {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.75);
+  transition: transform 0.42s var(--ease), opacity 0.2s;
+}
+
+.peek-weeks {
+  margin: 5px 0 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--label-2);
+}
+
+.peek-weeks > span {
+  display: flex;
+  justify-content: center;
+}
+
+.peek-foot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.peek-foot > span:nth-child(2) {
+  color: var(--label-2);
+}
+
+@media (max-height: 640px) {
+  .peek-plot {
+    height: 62px;
+  }
+}
+
 /* Matchup prep. The card gets one line, your chance and the to-do count, and the
    head to head sheet gets the full list, the scouting report, and the series. */
 
@@ -2785,7 +3552,7 @@ img {
   color: var(--label-2);
 }
 
-.matchup-chance strong {
+.matchup-chance :is(strong, [data-ahead]) {
   font-family: var(--font-rounded);
   font-size: 17px;
   font-weight: 800;
@@ -3694,6 +4461,14 @@ a.story-headline:active {
 
   .pos {
     min-width: 32px;
+  }
+
+  .deck-foot {
+    height: 36px;
+  }
+
+  .deck-foot > * {
+    -webkit-line-clamp: 2;
   }
 
   .tab {

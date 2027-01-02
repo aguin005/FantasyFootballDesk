@@ -12,11 +12,34 @@ const OUTCOME_TONE = { ahead: 'is-up', behind: 'is-down', even: '' }
 const LAST_OUTCOME = { won: 'Won', lost: 'Lost', tied: 'Tied' }
 
 /**
- * This week's matchup at the top of Today. Before kickoff the big numbers are the
- * projections, and once games start they become the live score, with the projected
- * final underneath. Tapping it opens the head to head.
+ * A number on the card, and the place a forecast of it goes (see GameTrack). The
+ * forecast never sits where a real number is readable at the same time.
  */
-export function MatchupCard({ matchup, league, prep, nextKickoff, onOpen }) {
+function Real({ ahead, className = '', children }) {
+  return (
+    <>
+      <span className={`is-real ${className}`}>{children}</span>
+      <span className="is-ahead" data-ahead={ahead} aria-hidden="true" />
+    </>
+  )
+}
+
+/** Who leads and by how much: the live score once games start, the projection until then. */
+export function leadOf(matchup) {
+  if (!matchup) return null
+  const { me, them, started, final, margin } = matchup
+  const by = final ? margin : started ? me.score - them.score : margin
+  return { by, text: signed(by, final ? marginDigits(by) : 1), projected: !started }
+}
+
+/**
+ * This week's matchup, the front of a league's card on Today. Before kickoff the big
+ * numbers are the projections, and once games start they become the live score, with
+ * the projected final underneath. Tapping it opens the head to head. heading is for a
+ * card that does not already carry the league's name, and tracked says the kickoffs
+ * still to come are on the card below.
+ */
+export function MatchupFace({ matchup, league, prep, nextKickoff, heading, tracked, onOpen }) {
   const { me, them, started, live, final, outcome } = matchup
   // The side that recedes follows the numbers on screen, the live score once games
   // start, while the verdict below keeps judging the projection. Trailing now and
@@ -24,68 +47,88 @@ export function MatchupCard({ matchup, league, prep, nextKickoff, onOpen }) {
   const lead = started ? me.score - them.score : me.projection - them.projection
   const last = started ? null : lastResult(league)
   return (
-    <section className="section" aria-label="This week's matchup">
-      <button type="button" className="card matchup press" onClick={onOpen}>
+    <button type="button" className="matchup" onClick={onOpen}>
+      {heading && (
         <span className="matchup-top">
           <span>
             Week {matchup.week} · {league.name}
           </span>
-          {final ? <Pill>Final</Pill> : live ? <Pill tone="green">Live</Pill> : null}
+          <MatchupState final={final} live={live} />
+          {tracked && <ForecastPill />}
         </span>
+      )}
 
-        <span className="matchup-sides">
-          <Side side={me} started={started} behind={lead < -0.05} />
-          <span className="matchup-vs" aria-hidden="true">
-            vs
-          </span>
-          <Side side={them} started={started} behind={lead > 0.05} end />
+      <span className="matchup-sides">
+        <Side side={me} name="me" started={started} behind={lead < -0.05} />
+        <span className="matchup-vs" aria-hidden="true">
+          vs
         </span>
+        <Side side={them} name="them" started={started} behind={lead > 0.05} end />
+      </span>
 
-        <span className="matchup-bar" aria-hidden="true">
-          <span className="is-me" style={{ flexGrow: Math.max(me.projection, 0.1) }} />
-          <span className="is-them" style={{ flexGrow: Math.max(them.projection, 0.1) }} />
+      <span className="matchup-bar" aria-hidden="true">
+        <span className="is-me" style={{ flexGrow: Math.max(me.projection, 0.1) }} />
+        <span className="is-them" style={{ flexGrow: Math.max(them.projection, 0.1) }} />
+      </span>
+
+      <span className="matchup-foot">
+        <span className="real-or-ahead">
+          <Real ahead="verdict" className={OUTCOME_TONE[outcome]}>
+            {verdict(matchup)}
+          </Real>
         </span>
-
-        <span className="matchup-foot">
-          <span className={OUTCOME_TONE[outcome]}>{verdict(matchup)}</span>
-          <span className="matchup-link">
-            Head to head
-            <Icon name="chevronRight" strokeWidth={2.4} />
-          </span>
+        <span className="matchup-link">
+          Head to head
+          <Icon name="chevronRight" strokeWidth={2.4} />
         </span>
+      </span>
 
-        {prep && <PrepLine prep={prep} />}
+      {prep && <PrepLine prep={prep} />}
 
-        {!final && nextKickoff && (
-          <span className="matchup-next">Next kickoff {kickoffLabel({ kickoffISO: nextKickoff })}</span>
-        )}
+      {!final && !tracked && nextKickoff && (
+        <span className="matchup-next">Next kickoff {kickoffLabel({ kickoffISO: nextKickoff })}</span>
+      )}
 
-        {last && (
-          <span className="matchup-last">
-            <span className={last.outcome === 'won' ? 'is-up' : last.outcome === 'lost' ? 'is-down' : undefined}>
-              Week {last.week}: {LAST_OUTCOME[last.outcome]}
-            </span>{' '}
-            {formatPoints(last.score)} to {formatPoints(last.opponentScore)}
-            {last.opponent ? ` against ${last.opponent}` : ''}
-          </span>
-        )}
-      </button>
-    </section>
+      {last && (
+        <span className="matchup-last">
+          <span className={last.outcome === 'won' ? 'is-up' : last.outcome === 'lost' ? 'is-down' : undefined}>
+            Week {last.week}: {LAST_OUTCOME[last.outcome]}
+          </span>{' '}
+          {formatPoints(last.score)} to {formatPoints(last.opponentScore)}
+          {last.opponent ? ` against ${last.opponent}` : ''}
+        </span>
+      )}
+    </button>
   )
+}
+
+export function MatchupState({ final, live }) {
+  return final ? <Pill>Final</Pill> : live ? <Pill tone="green">Live</Pill> : null
+}
+
+/** Says that the numbers are a forecast, and for when, as long as they are. */
+export function ForecastPill() {
+  return <span className="pill forecast-pill" data-tone="blue" data-ahead="clock" aria-hidden="true" />
 }
 
 /**
  * The card's prep line: your chance to win, after the to-do list when there is
- * one, and how many items are left on it.
+ * one, and how many items are left on it. The forecast is for the lineup as it is.
  */
 function PrepLine({ prep }) {
   return (
     <span className="matchup-prep">
-      <span className="matchup-chance">
-        <strong>
-          <Roll>{chanceLabel(prep.todo ? prep.planned : prep.chance)}</Roll>
-        </strong>
-        {prep.todo ? ' to win after your to-do list' : ' to win'}
+      <span className="matchup-chance real-or-ahead">
+        <span className="is-real">
+          <strong>
+            <Roll>{chanceLabel(prep.todo ? prep.planned : prep.chance)}</Roll>
+          </strong>
+          {prep.todo ? ' to win after your to-do list' : ' to win'}
+        </span>
+        <span className="is-ahead" aria-hidden="true">
+          <span data-ahead="chance" />
+          {prep.todo ? ' to win with this lineup' : ' to win'}
+        </span>
       </span>
       <span className={prep.todo ? 'matchup-todo' : 'matchup-todo is-done'}>
         {prep.todo ? `${prep.todo} to do` : 'Lineup set'}
@@ -94,17 +137,21 @@ function PrepLine({ prep }) {
   )
 }
 
-function Side({ side, started, behind, end }) {
+function Side({ side, name, started, behind, end }) {
   const className = ['matchup-side', end && 'is-end', behind && 'is-behind'].filter(Boolean).join(' ')
   return (
     <span className={className}>
       <span className="matchup-name">{side.name}</span>
-      <span className="matchup-score">
-        <Roll>{formatPoints(started ? side.score : side.projection)}</Roll>
+      <span className="matchup-score real-or-ahead">
+        <Real ahead={name}>
+          <Roll>{formatPoints(started ? side.score : side.projection)}</Roll>
+        </Real>
       </span>
-      <span className="matchup-sub">
-        {started ? `Proj ${formatPoints(side.projection)}` : 'Projected'}
-        {side.left > 0 ? ` · ${side.left} to play` : ''}
+      <span className="matchup-sub real-or-ahead">
+        <Real ahead={`${name}-left`}>
+          {started ? `Proj ${formatPoints(side.projection)}` : 'Projected'}
+          {side.left > 0 ? ` · ${side.left} to play` : ''}
+        </Real>
       </span>
     </span>
   )

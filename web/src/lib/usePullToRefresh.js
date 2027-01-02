@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FINGER_TAKEN } from './drag.js'
 
 const TRIGGER_PX = 72
 const MAX_PX = 110
@@ -45,11 +46,19 @@ export function usePullToRefresh(onRefresh, enabled = true) {
       setDistance(0)
     }
 
+    const onTaken = () => {
+      startY = null
+      current = 0
+      setDistance(0)
+    }
+
+    window.addEventListener(FINGER_TAKEN, onTaken)
     window.addEventListener('touchstart', onStart, { passive: true })
     window.addEventListener('touchmove', onMove, { passive: true })
     window.addEventListener('touchend', onEnd)
     window.addEventListener('touchcancel', onEnd)
     return () => {
+      window.removeEventListener(FINGER_TAKEN, onTaken)
       window.removeEventListener('touchstart', onStart)
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)

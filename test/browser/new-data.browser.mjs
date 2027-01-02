@@ -26,7 +26,7 @@ export default async function run(browser) {
 
   // A week without a matchup or standings closes their sheets, which had gone blank.
   for (const [opener, title, without] of [
-    ['.matchup', 'Week 9 matchup', (league) => (league.matchup = null)],
+    ['.is-front .matchup', 'Week 9 matchup', (league) => (league.matchup = null)],
     ['.playoff', 'Standings', (league) => (league.playoffs = null)]
   ]) {
     await page.keyboard.press('1')
