@@ -19,7 +19,7 @@ export function runRefresh({ now = '2026-11-03T16:00:00Z', week, dir, env = {}, 
   const cwd = dir || fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-test-'))
   fs.writeFileSync(
     path.join(cwd, 'leagues.config.json'),
-    JSON.stringify({ sleeper: { username: 'artnjelo' }, espn: [{ leagueId: '123', teamId: 1, label: 'Los Hermanos Klub' }], siteUrl: '' })
+    JSON.stringify({ sleeper: { username: 'sampleqb' }, espn: [{ leagueId: '123', teamId: 1, label: 'Corner Route Club' }], siteUrl: '' })
   )
   const requests = path.join(cwd, 'requests.txt')
   const result = spawnSync(process.execPath, ['--import', MOCK, ...(patch ? ['--import', `data:text/javascript,${encodeURIComponent(patch)}`] : []), path.join(SCRIPTS, script)], {

@@ -252,7 +252,7 @@ const rosters = squads.map((squad, index) => ({
   }
 }))
 const users = [
-  { user_id: 'u1', display_name: 'artnjelo', metadata: { team_name: 'Gridiron Grinders' } },
+  { user_id: 'u1', display_name: 'sampleqb', metadata: { team_name: 'Gridiron Grinders' } },
   { user_id: 'u2', display_name: 'tacotuesday', metadata: { team_name: 'Team Taco' } },
   { user_id: 'u3', display_name: 'bench', metadata: { team_name: 'Bench Mob' } },
   { user_id: 'u4', display_name: 'punt', metadata: { team_name: 'Punt Gods' } }
@@ -305,7 +305,7 @@ const espnTeams = squads.map((squad, index) => ({
 }))
 const espnLeague = {
   settings: {
-    name: 'Los Hermanos Klub',
+    name: 'Corner Route Club',
     scoringSettings: { scoringType: 'H2H_POINTS', scoringItems: [{ statId: 53, points: 1 }] },
     rosterSettings: { lineupSlotCounts: { 0: 1, 2: 2, 4: 2, 6: 1, 23: 1, 17: 1, 16: 1, 20: 6, 21: 1 } },
     scheduleSettings: {
@@ -343,14 +343,14 @@ const espnFree = (url, options) => {
 // First match wins, so the more specific path comes first.
 const routes = [
   ['/state/nfl', { season: '2026', week: WEEK, display_week: WEEK, season_type: process.env.MOCK_SEASON_TYPE || 'regular' }],
-  ['/user/artnjelo', { user_id: 'u1', display_name: 'artnjelo' }],
-  ['/user/u1/leagues/nfl/2026', [{ league_id: 'L1', name: 'Blood, Sweat, and Beers' }]],
+  ['/user/sampleqb', { user_id: 'u1', display_name: 'sampleqb' }],
+  ['/user/u1/leagues/nfl/2026', [{ league_id: 'L1', name: 'Fourth, Long, and Hopeful' }]],
   ['/league/L1/rosters', rosters],
   ['/league/L1/users', users],
   ['/league/L1/matchups/', (url) => matchups(Number(url.split('/matchups/')[1]))],
   ['/league/L1', {
     league_id: 'L1',
-    name: 'Blood, Sweat, and Beers',
+    name: 'Fourth, Long, and Hopeful',
     roster_positions: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF', 'BN', 'BN', 'BN', 'BN', 'BN', 'BN'],
     scoring_settings: { rec: 1 },
     settings: { playoff_teams: 2, playoff_week_start: 15, league_average_match: 0, num_teams: 4 }
