@@ -27,7 +27,7 @@ export default async function run(browser) {
   // The first time, the first row shows that it can be held, with one line of words.
   await page.keyboard.press('2')
   await page.locator('.peek-list').waitFor()
-  await page.locator('.toast', { hasText: 'Hold a player to see their season' }).waitFor()
+  await page.locator('.toast', { hasText: 'Hold a player for their season' }).waitFor()
   assert.equal(await page.locator('.peek-list.is-nudging').count(), 1)
 
   const rows = await page.locator('[data-player]').evaluateAll((all) =>

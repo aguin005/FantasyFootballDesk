@@ -83,6 +83,7 @@ test('there is nothing to slide without a game to come', () => {
   assert.equal(forecast(null), null, 'no opponent this week')
   assert.equal(forecast(week([], [])), null, 'no lineups yet')
   assert.equal(forecast(week([player(undefined)], [player('')])), null, 'no kickoff times')
+  assert.equal(forecast(week([player(ONE, null)], [player(MON, 0)])), null, 'no projections')
 })
 
 test('byes, missing projections and missing times do not break it', () => {

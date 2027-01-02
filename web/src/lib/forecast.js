@@ -10,7 +10,7 @@ const LEVEL = 0.05
 
 /**
  * The rest of the week if every projection holds, or null when nothing is left to
- * play or no kickoff is known.
+ * play, or no kickoff or no projection is known.
  *
  * It is the same arithmetic as the card: a game adds its share of the projection as
  * it is played, and the win chance is the app's own for the two lineups at that
@@ -33,7 +33,8 @@ export function forecast(matchup, theirRows = matchup?.them.rows) {
       if (row.remaining > 0 && Number.isFinite(kickoff)) waiting.push({ side, row, kickoff, from: Math.max(asOf, kickoff) })
     }
   }
-  if (!waiting.length) return null
+  // Nor is there anything to foresee when the projections did not come.
+  if (!waiting.some(({ row }) => row.player.projected)) return null
   waiting.sort((a, b) => a.kickoff - b.kickoff)
 
   const stops = []

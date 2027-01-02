@@ -192,6 +192,9 @@ web/src/
   lib/dataFile.js        the data file's name, and when to change it
   lib/newBuild.js        moves the app on to a new build once the service worker has saved it
   lib/pinGuard.js        wrong PIN lockouts on each device
+  components/Deck.jsx            the leagues on Today as a deck of cards (its motion is in lib/deckMotion.js)
+  components/GameTrack.jsx       the time track on the matchup card (its arithmetic is in lib/forecast.js)
+  components/Peek.jsx            a player's season while you hold them in the lineup
   components/Playoffs.jsx        the playoff race card and the standings sheet
   components/SchedulePanel.jsx   the NFL schedule that pulls out from the right edge
   components/Weather.jsx         one game's weather on one line
@@ -732,7 +735,23 @@ side still has to play, and whether you are projected to win. Before kickoff the
 projections, and once games start they become the live score. Tap it for the head to head, both
 lineups slot against slot with points and projections for every starter, with matchup prep around
 them (see "Matchup prep"). The card shows your chance to win and how many prep items are left. On
-a bye week the card falls back to a summary of your own starters. The lineup check flags starters
+a bye week the card falls back to a summary of your own starters.
+
+Under the score is a time track with the players of both sides who still have a game, at their
+kickoffs. Slide along it and the rest of the week plays forward by projection: the score, who leads,
+your chance to win, and how far each game is. As long as it does, the card says Forecast and for
+when, and letting go is back at the real score. A dot marks each moment the lead would change hands,
+green when it comes to you. A tap plays one part of the week, and with a keyboard the arrow keys
+move it. The forecast is the card's own arithmetic (see "How the live projection works"), so it
+starts at the real score and ends at the projected one.
+
+With two to four leagues, Today is a deck: the one you are looking at lies in front, and the edges
+of the others show their name, record and score. Flick the front card aside for the next league, or
+tap an edge to pull that one out. The other tabs keep a button for each league, and with five or
+more so does Today. A finger on the track slides the time, a sideways one anywhere else on the card
+moves the card, and up and down always scrolls.
+
+The lineup check flags starters
 who are out, doubtful, or on bye along with who to start instead, and questionable starters with
 their backup, and starters who throw, catch or kick in strong wind, heavy rain or snow. The playoff race follows, your odds and what this week's game is worth. Next week's byes follow, with who to play for each. Below that are the last day's
 changes, the top three pickups, and the latest news.
@@ -741,6 +760,8 @@ changes, the top three pickups, and the latest news.
 
 - *Roster* is your starters, bench, and reserve, with injury designations and a dot on anyone with
   fresh news. Once a player's game starts, the projection gives way to the points they have scored.
+  Hold a player to see their points in every week above your finger, and slide on along the list to
+  run through the others. Lift it and they are gone. A tap still opens the player's sheet.
 - *Start / sit* compares every open slot against the bench players who could legally fill it: same
   position, RB, WR, or TE for a flex, and any of those plus QB for a superflex. Swaps are chosen
   for the whole lineup at once, so one bench player is never offered for two slots and the single
@@ -848,7 +869,12 @@ get a curve that overshoots once.
 
 Sheets follow a finger one to one, by the grabber or by their content once it is scrolled to its
 top. Let go, they set off at the finger's own speed (`web/src/lib/drag.js`), and one that is still
-on its way in can be caught. Numbers that change on screen roll over digit by digit.
+on its way in can be caught. The cards of the deck do the same, each on a spring of its own. Numbers
+that change on screen roll over digit by digit.
+
+A gesture that nothing on screen gives away is pointed out once: the card, the ring or the row moves
+a little by itself, with one line of words, and never again (`web/src/lib/hints.js`). Under Reduce
+Motion there are only the words.
 
 The rings draw once and hold still under Reduce Motion, and they also pause while they are off
 screen, behind a sheet, or in a hidden tab. Under Increase Contrast the grain and the rings behind

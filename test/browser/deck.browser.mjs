@@ -163,7 +163,9 @@ export default async function run(browser) {
   await publish()
   await page.locator('.is-front .deck-record', { hasText: '9-9' }).waitFor()
   assert.equal(await page.locator('.deck.is-dragged').count(), 1)
-  await touch.to([190, y], { wait: 60 })
+  await touch.to([200, y + 60])
+  assert.equal(await page.locator('.ptr').count(), 0, 'a card in the hand is no pull to refresh')
+  await touch.to([190, y + 60], { wait: 60 })
   // Its league left, in the next one. What is left is one card, lying still.
   data.leagues.pop()
   data.generatedAt = '2026-11-03T15:59:30.000Z'

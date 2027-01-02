@@ -228,9 +228,9 @@ function Words({ shown }) {
   }, [state])
   if (!state) return null
   return createPortal(
-    <div className={state === 'in' ? 'toast glass' : 'toast glass is-leaving'} data-icon="chart">
+    <div className={state === 'in' ? 'toast glass is-hint' : 'toast glass is-hint is-leaving'} data-icon="chart">
       <Icon name="chart" strokeWidth={2.2} />
-      Hold a player to see their season
+      Hold a player for their season
     </div>,
     document.body
   )
