@@ -2789,6 +2789,7 @@ img {
   position: relative;
   margin-top: 8px;
   touch-action: pan-y;
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
